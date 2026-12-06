@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:diwan="http://nabd.tn/diwan">
-  <soapenv:Body>
-    <diwan:retracerParcoursRequest>
-      <diwan:patientId>PAT-1001</diwan:patientId>
-    </diwan:retracerParcoursRequest>
-  </soapenv:Body>
-</soapenv:Envelope>

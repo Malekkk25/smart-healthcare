@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:registre="http://nabd.tn/registre">
+  <soapenv:Body>
+    <registre:evaluerGarantiesResponse>
+      <registre:difference>
+        <registre:garantie>Consultation spécialiste</registre:garantie>
+        <registre:valeurPriseEnChargeA>50%</registre:valeurPriseEnChargeA>
+        <registre:valeurPriseEnChargeB>80%</registre:valeurPriseEnChargeB>
+      </registre:difference>
+    </registre:evaluerGarantiesResponse>
+  </soapenv:Body>
+</soapenv:Envelope>

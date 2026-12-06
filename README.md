@@ -6,14 +6,14 @@ Projet SOC (Service Oriented Computing) réalisé en binôme : une plateforme de
 
 | Service | Rôle | Port | Partie | État |
 |---|---|---|---|---|
-| `bab` | Passerelle d'entrée : JWT, rôles, correlation-id, CORS, limitation de débit | 8080 | A | livré |
-| `diwan` | Dossier médical électronique et facturation CNAM (SOAP) | 8081 | A | livré |
-| `dar` | Portail patient : rendez-vous, ordonnances, ambulances, urgences (REST) | 8082 | A | livré |
-| `basira` | Tableau de bord médecin (GraphQL, subscription) | 8083 | B | livré |
-| `rassad` | Télémétrie, score NEWS2 et alertes (gRPC) | 9090 | B | livré |
-| `mounassik` | Workflow d'urgence : saga, reprises, mode dégradé, SSE | 8085 | B | livré |
-| `fatin` | Score de risque et résumé de la fiche (IA avec repli) | 8086 | B | livré |
-| `wajiha` | Interface web (React) | 3000 | A | livré |
+| `passerelle` | Passerelle d'entrée : JWT, rôles, correlation-id, CORS, limitation de débit | 8080 | A | livré |
+| `registre` | Dossier médical électronique et facturation CNAM (SOAP) | 8081 | A | livré |
+| `guichet` | Portail patient : rendez-vous, ordonnances, ambulances, urgences (REST) | 8082 | A | livré |
+| `vigie` | Tableau de bord médecin (GraphQL, subscription) | 8083 | B | livré |
+| `veille` | Télémétrie, score NEWS2 et alertes (gRPC) | 9090 | B | livré |
+| `regulation` | Workflow d'urgence : saga, reprises, mode dégradé, SSE | 8085 | B | livré |
+| `triage` | Score de risque et résumé de la fiche (IA avec repli) | 8086 | B | livré |
+| `facade` | Interface web (React) | 3000 | A | livré |
 
 Documents :
 
@@ -22,8 +22,8 @@ Documents :
 - [`docs/DEMO.md`](docs/DEMO.md) : scénario de démonstration de 5 minutes.
 - [`docs/RAPPORT_PERSONNE_B.md`](docs/RAPPORT_PERSONNE_B.md) : rapport de passation à la personne B (état avant l'implémentation de la partie 2).
 - [`contracts/conventions.md`](contracts/conventions.md) : identifiants, JWT, erreurs, jeu de données, ports.
-- [`contracts/`](contracts/) : `diwan.wsdl`, `dar.openapi.yaml` (A), `basira.graphql`, `mounassik-api.md`, `rassad.proto` (B).
-- [`tools/hassas/`](tools/hassas/README.md) : simulateur de capteurs (4 scénarios reproductibles).
+- [`contracts/`](contracts/) : `registre.wsdl`, `guichet.openapi.yaml` (A), `vigie.graphql`, `regulation-api.md`, `veille.proto` (B).
+- [`tools/capteurs/`](tools/capteurs/README.md) : simulateur de capteurs (4 scénarios reproductibles).
 - [`tools/b-stubs/`](tools/b-stubs/README.md) : stubs du GraphQL et de l'orchestrateur, pour développer le client sans la chaîne complète (`docker-compose.stubs.yml`).
 
 ## Structure
@@ -34,7 +34,7 @@ docs/                         Rapports et documentation
 infra/postgres/               Initialisation PostgreSQL (une base par service)
 services/                     Un dossier par service
 tools/                        Simulateur de capteurs, stubs, tests de bout en bout et de panne
-wajiha/                       Client web React
+facade/                       Client web React
 ```
 
 ## Démarrage
@@ -49,7 +49,7 @@ Le premier démarrage compile les services Java dans Docker (plusieurs minutes).
 - Client web : <http://localhost:3000>
 - Gateway : <http://localhost:8080>
 - Swagger UI du portail REST : <http://localhost:8082/swagger-ui.html>
-- WSDL du service SOAP : <http://localhost:8081/ws/diwan?wsdl> (les appels SOAP exigent un en-tête WS-Security : passer par la Gateway, qui l'ajoute)
+- WSDL du service SOAP : <http://localhost:8081/ws/registre?wsdl> (les appels SOAP exigent un en-tête WS-Security : passer par la Gateway, qui l'ajoute)
 
 Comptes de démonstration (mot de passe : `DEMO_PASSWORD` du fichier `.env`) : `patient1` (PAT-000002), `patient2` (PAT-000004), `medecin`, `admin`.
 
@@ -76,23 +76,27 @@ Intégration continue : `.github/workflows/ci.yml` (tests de tous les services, 
 Tests unitaires (JUnit, dans Docker, sans installer Maven) :
 
 ```bash
-docker run --rm -v "$PWD:/repo" -v sh-m2cache:/root/.m2 -w /repo/services/dar maven:3.9-eclipse-temurin-17 mvn -B test
+docker run --rm -v "$PWD:/repo" -v sh-m2cache:/root/.m2 -w /repo/services/guichet maven:3.9-eclipse-temurin-17 mvn -B test
 ```
 
-(remplacer `dar` par `bab` ou `diwan`).
+(remplacer `guichet` par `passerelle` ou `registre`).
 
 ## Glossaire des noms
 
-Le projet s'appelle **Nabd** (« pouls » en arabe). Chaque composant porte un nom arabe qui dit son rôle.
+Le projet s'appelle **Nabd** (« pouls » en arabe). Chaque composant porte un nom français qui dit son rôle.
 
-| Nom | Sens | Ancien nom | Rôle |
-|---|---|---|---|
-| `bab` | la porte | gateway | passerelle d'entrée |
-| `diwan` | le registre | soap-ehr | dossier patient et droits CNAM (SOAP) |
-| `dar` | la maison | rest-portal | portail patient (REST) |
-| `basira` | la clairvoyance | graphql-dashboard | tableau médical (GraphQL) |
-| `rassad` | l'observateur | grpc-telemetry | télémétrie et NEWS2 (gRPC) |
-| `mounassik` | le coordinateur | orchestrator | workflow d'urgence |
-| `fatin` | le perspicace | ai-triage | triage par IA |
-| `hassas` | le capteur | sensor-simulator | simulateur de capteurs |
-| `wajiha` | la façade | web-client | interface web |
+| Nom | Rôle | Technologie |
+|---|---|---|
+| `passerelle` | porte d'entrée : JWT, rôles, limitation de débit | Spring Cloud Gateway |
+| `registre` | registre des assurés et droits CNAM | SOAP |
+| `guichet` | guichet du patient : rendez-vous, ordonnances, secours, agenda du médecin | REST |
+| `vigie` | tableau de vigie du médecin | GraphQL |
+| `veille` | veille des constantes vitales, score NEWS2 | gRPC |
+| `regulation` | régulation des urgences (comme un centre 15) | orchestrateur |
+| `triage` | triage du risque et résumé de la fiche | service IA |
+| `capteurs` | capteurs virtuels | simulateur |
+| `facade` | façade web | React |
+
+Opérations principales : `controlerAffiliation`, `soumettreRemboursement`, `lireHistoriqueSoins`, `evaluerGaranties` (SOAP) ;
+`patientsSuivis`, `dossierClinique`, `alerteDeclenchee` (GraphQL) ; `TransmettreReleves`, `SurveillerAlertes` (gRPC) ;
+`/agenda`, `/disponibilites`, `/secours/mobilisation` (REST).

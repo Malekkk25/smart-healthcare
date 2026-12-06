@@ -1,0 +1,106 @@
+syntax = "proto3";
+
+package nabd.veille.v1;
+
+option java_multiple_files = true;
+option java_package = "tn.nabd.veille.grpc";
+
+import "google/protobuf/timestamp.proto";
+
+// Convention : métadonnée gRPC "x-correlation-id" sur chaque appel.
+service Veille {
+  // Le capteur (simulateur) envoie un flux de mesures ; réponse à la fin du flux.
+  rpc TransmettreReleves(stream Releve) returns (BilanTransmission);
+
+  // Les abonnés (orchestrateur, GraphQL) reçoivent les alertes au fil de l'eau.
+  rpc SurveillerAlertes(DemandeSurveillance) returns (stream Signal);
+
+  // Lectures ponctuelles pour GraphQL et l'orchestrateur.
+  rpc DernierReleve(RefPatient) returns (Releve);
+  rpc HistoriqueReleves(DemandeHistorique) returns (ListeReleves);
+  rpc ListerAlertes(DemandeAlertes) returns (ListeAlertes);
+}
+
+enum Conscience {
+  CONSCIOUSNESS_UNSPECIFIED = 0;
+  ALERT = 1;
+  CONFUSION = 2;
+  VOICE = 3;
+  PAIN = 4;
+  UNRESPONSIVE = 5;
+}
+
+// Mêmes mots que le REST (/secours/mobilisation).
+enum Gravite {
+  SEVERITY_UNSPECIFIED = 0;
+  FAIBLE = 1;
+  MOYENNE = 2;
+  ELEVEE = 3;
+  CRITIQUE = 4;
+}
+
+enum EtatSignal {
+  STATUS_UNSPECIFIED = 0;
+  OPEN = 1;
+  ACKNOWLEDGED = 2;
+  CLOSED = 3;
+}
+
+message Releve {
+  string patient_id = 1;                       // PAT-000123
+  google.protobuf.Timestamp measured_at = 2;
+  int32 heart_rate = 3;                        // battements/min
+  int32 resp_rate = 4;                         // respirations/min
+  double spo2 = 5;                             // %
+  int32 systolic_bp = 6;                       // mmHg
+  int32 diastolic_bp = 7;                      // mmHg
+  double temperature = 8;                      // °C
+  bool on_oxygen = 9;
+  Conscience consciousness = 10;
+  bool fall_detected = 11;
+}
+
+message BilanTransmission {
+  int64 accepted = 1;
+  int64 rejected = 2;
+}
+
+message RefPatient {
+  string patient_id = 1;
+}
+
+message DemandeSurveillance {
+  repeated string patient_ids = 1;   // vide = tous les patients
+  Gravite min_severity = 2;         // UNSPECIFIED = tout
+}
+
+message DemandeHistorique {
+  string patient_id = 1;
+  int32 limit = 2;                   // 0 = défaut serveur (20)
+}
+
+message ListeReleves {
+  repeated Releve samples = 1;
+}
+
+message DemandeAlertes {
+  string patient_id = 1;             // vide = tous
+  EtatSignal status = 2;            // UNSPECIFIED = tous
+  int32 limit = 3;                   // 0 = défaut serveur (50)
+}
+
+message ListeAlertes {
+  repeated Signal alerts = 1;
+}
+
+message Signal {
+  string alert_id = 1;               // UUID
+  string patient_id = 2;
+  google.protobuf.Timestamp raised_at = 3;
+  Gravite severity = 4;
+  int32 news2_score = 5;
+  string reason = 6;                 // ex. "NEWS2 = 8 (SpO2 90 %, FR 27)"
+  bool trend_worsening = 7;
+  EtatSignal status = 8;
+  Releve vitals = 9;            // dernières constantes ayant déclenché l'alerte
+}

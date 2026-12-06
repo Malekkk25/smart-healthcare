@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:registre="http://nabd.tn/registre">
+  <soapenv:Body>
+    <registre:lireHistoriqueSoinsResponse>
+      <registre:acte>
+        <registre:code>CS</registre:code>
+        <registre:date>2026-11-20</registre:date>
+        <registre:montant>35.000</registre:montant>
+        <registre:praticien>PRAT-042</registre:praticien>
+      </registre:acte>
+      <registre:acte>
+        <registre:code>K</registre:code>
+        <registre:date>2026-10-05</registre:date>
+        <registre:montant>120.000</registre:montant>
+        <registre:praticien>PRAT-017</registre:praticien>
+      </registre:acte>
+    </registre:lireHistoriqueSoinsResponse>
+  </soapenv:Body>
+</soapenv:Envelope>

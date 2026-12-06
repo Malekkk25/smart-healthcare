@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions name="RegistreService"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="http://nabd.tn/registre"
+    targetNamespace="http://nabd.tn/registre">
+
+  <wsdl:documentation>Service Dossier patient et facturation assurance (SOAP 1.1, document/literal).</wsdl:documentation>
+
+  <wsdl:types>
+    <xs:schema targetNamespace="http://nabd.tn/registre" elementFormDefault="qualified">
+      <xs:include schemaLocation="registre.xsd"/>
+    </xs:schema>
+  </wsdl:types>
+
+  <!-- Messages -->
+  <wsdl:message name="controlerAffiliationRequest"><wsdl:part name="parameters" element="tns:controlerAffiliationRequest"/></wsdl:message>
+  <wsdl:message name="controlerAffiliationResponse"><wsdl:part name="parameters" element="tns:controlerAffiliationResponse"/></wsdl:message>
+  <wsdl:message name="soumettreRemboursementRequest"><wsdl:part name="parameters" element="tns:soumettreRemboursementRequest"/></wsdl:message>
+  <wsdl:message name="soumettreRemboursementResponse"><wsdl:part name="parameters" element="tns:soumettreRemboursementResponse"/></wsdl:message>
+  <wsdl:message name="lireHistoriqueSoinsRequest"><wsdl:part name="parameters" element="tns:lireHistoriqueSoinsRequest"/></wsdl:message>
+  <wsdl:message name="lireHistoriqueSoinsResponse"><wsdl:part name="parameters" element="tns:lireHistoriqueSoinsResponse"/></wsdl:message>
+  <wsdl:message name="evaluerGarantiesRequest"><wsdl:part name="parameters" element="tns:evaluerGarantiesRequest"/></wsdl:message>
+  <wsdl:message name="evaluerGarantiesResponse"><wsdl:part name="parameters" element="tns:evaluerGarantiesResponse"/></wsdl:message>
+  <wsdl:message name="AssureInconnuFault"><wsdl:part name="fault" element="tns:AssureInconnuFault"/></wsdl:message>
+  <wsdl:message name="AffiliationExpireeFault"><wsdl:part name="fault" element="tns:AffiliationExpireeFault"/></wsdl:message>
+
+  <!-- Port type -->
+  <wsdl:portType name="RegistrePortType">
+    <wsdl:operation name="controlerAffiliation">
+      <wsdl:input message="tns:controlerAffiliationRequest"/>
+      <wsdl:output message="tns:controlerAffiliationResponse"/>
+      <wsdl:fault name="AssureInconnuFault" message="tns:AssureInconnuFault"/>
+      <wsdl:fault name="AffiliationExpireeFault" message="tns:AffiliationExpireeFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="soumettreRemboursement">
+      <wsdl:input message="tns:soumettreRemboursementRequest"/>
+      <wsdl:output message="tns:soumettreRemboursementResponse"/>
+      <wsdl:fault name="AssureInconnuFault" message="tns:AssureInconnuFault"/>
+      <wsdl:fault name="AffiliationExpireeFault" message="tns:AffiliationExpireeFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="lireHistoriqueSoins">
+      <wsdl:input message="tns:lireHistoriqueSoinsRequest"/>
+      <wsdl:output message="tns:lireHistoriqueSoinsResponse"/>
+      <wsdl:fault name="AssureInconnuFault" message="tns:AssureInconnuFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="evaluerGaranties">
+      <wsdl:input message="tns:evaluerGarantiesRequest"/>
+      <wsdl:output message="tns:evaluerGarantiesResponse"/>
+      <wsdl:fault name="AssureInconnuFault" message="tns:AssureInconnuFault"/>
+      <wsdl:fault name="AffiliationExpireeFault" message="tns:AffiliationExpireeFault"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <!-- Binding SOAP 1.1 document/literal -->
+  <wsdl:binding name="RegistreBinding" type="tns:RegistrePortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+
+    <wsdl:operation name="controlerAffiliation">
+      <soap:operation soapAction="http://nabd.tn/registre/controlerAffiliation"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="AssureInconnuFault"><soap:fault name="AssureInconnuFault" use="literal"/></wsdl:fault>
+      <wsdl:fault name="AffiliationExpireeFault"><soap:fault name="AffiliationExpireeFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+
+    <wsdl:operation name="soumettreRemboursement">
+      <soap:operation soapAction="http://nabd.tn/registre/soumettreRemboursement"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="AssureInconnuFault"><soap:fault name="AssureInconnuFault" use="literal"/></wsdl:fault>
+      <wsdl:fault name="AffiliationExpireeFault"><soap:fault name="AffiliationExpireeFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+
+    <wsdl:operation name="lireHistoriqueSoins">
+      <soap:operation soapAction="http://nabd.tn/registre/lireHistoriqueSoins"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="AssureInconnuFault"><soap:fault name="AssureInconnuFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+
+    <wsdl:operation name="evaluerGaranties">
+      <soap:operation soapAction="http://nabd.tn/registre/evaluerGaranties"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="AssureInconnuFault"><soap:fault name="AssureInconnuFault" use="literal"/></wsdl:fault>
+      <wsdl:fault name="AffiliationExpireeFault"><soap:fault name="AffiliationExpireeFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <!-- Service -->
+  <wsdl:service name="RegistreService">
+    <wsdl:port name="RegistrePort" binding="tns:RegistreBinding">
+      <soap:address location="http://localhost:8081/ws/registre"/>
+    </wsdl:port>
+  </wsdl:service>
+
+</wsdl:definitions>

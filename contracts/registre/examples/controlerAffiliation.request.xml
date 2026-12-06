@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:registre="http://nabd.tn/registre">
+  <soapenv:Body>
+    <registre:controlerAffiliationRequest>
+      <registre:patientId>PAT-1001</registre:patientId>
+      <registre:codeActe>CS</registre:codeActe>
+    </registre:controlerAffiliationRequest>
+  </soapenv:Body>
+</soapenv:Envelope>

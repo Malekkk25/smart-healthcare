@@ -25,29 +25,29 @@ Voir [`ARCHITECTURE.md`](ARCHITECTURE.md) pour les schémas et [`DEMO.md`](DEMO.
 | Composant | Port | Contenu |
 |---|---|---|
 | Gateway | 8080 | JWT (patient, médecin, admin), matrice de rôles, accès limité aux données du patient, correlation-id, CORS, limitation de débit, journal d'audit, erreurs au format commun |
-| SOAP `diwan` | 8081 | 4 opérations (droits, feuille de soins, historique, comparaison de garanties), 2 SOAP Faults, code généré depuis le WSDL, **WS-Security UsernameToken** |
-| REST `dar` | 8082 | rendez-vous (CRUD), créneaux, patients, ordonnances, ambulances, envoi d'urgence idempotent, lien de visio Jitsi, vue FHIR en lecture seule |
-| GraphQL `basira` | 8083 | `cohorte(filtre)`, `fiche(id)`, `alerts`, subscription `signalEmis` ; erreurs partielles ciblées |
-| gRPC `rassad` | 9090 | `DeverserConstantes`, `SuivreSignaux`, lectures ; score **NEWS2**, seuils absolus, tendance, dédoublonnage, fermeture automatique |
+| SOAP `registre` | 8081 | 4 opérations (droits, feuille de soins, historique, comparaison de garanties), 2 SOAP Faults, code généré depuis le WSDL, **WS-Security UsernameToken** |
+| REST `guichet` | 8082 | rendez-vous (CRUD), créneaux, patients, ordonnances, ambulances, envoi d'urgence idempotent, lien de visio Jitsi, vue FHIR en lecture seule |
+| GraphQL `vigie` | 8083 | `patientsSuivis(filtre)`, `dossierClinique(id)`, `alerts`, subscription `alerteDeclenchee` ; erreurs partielles ciblées |
+| gRPC `veille` | 9090 | `TransmettreReleves`, `SurveillerAlertes`, lectures ; score **NEWS2**, seuils absolus, tendance, dédoublonnage, fermeture automatique |
 | Orchestrateur | 8085 | workflow en 4 étapes avec replis, disjoncteurs, rejeu différé, compensation, journal, SSE |
-| IA `fatin` | 8086 | score de risque déterministe + résumé (modèle de langage optionnel, repli sur un modèle de phrases) |
+| IA `triage` | 8086 | score de risque déterministe + résumé (modèle de langage optionnel, repli sur un modèle de phrases) |
 | Simulateur de capteurs | | 4 scénarios reproductibles (normal, crise cardiaque, détresse respiratoire, chute) |
-| Client web | 3000 | pages patient, médecin et administrateur ; alertes et interventions en direct |
+| Client web | 3000 | pages patient, médecin (dont l'agenda avec accès à la visio) et administrateur ; alertes et interventions en direct |
 | Observabilité | 3001, 9091 | Prometheus et Grafana (profil `observability`) |
 
 ## 3. Innovations
 
 | Innovation | Statut | Où |
 |---|---|---|
-| Score NEWS2 et tendance (dégradation progressive) | fait | `rassad` : `News2.java`, `PolitiqueDeSignaux.java` |
-| Simulateur de capteurs à scénarios | fait | `tools/hassas` |
+| Score NEWS2 et tendance (dégradation progressive) | fait | `veille` : `News2.java`, `BaremeDeSignaux.java` |
+| Simulateur de capteurs à scénarios | fait | `tools/capteurs` |
 | Temps réel jusqu'au navigateur (subscription GraphQL, SSE) | fait | `Alertes.jsx`, `Interventions.jsx` |
-| Orchestration résiliente (saga, reprises, mode dégradé) | fait | `ChaineDeSecours.java` |
+| Orchestration résiliente (saga, reprises, mode dégradé) | fait | `ProtocoleUrgence.java` |
 | Sécurité par rôles (JWT, journal d'audit) | fait | Gateway |
-| WS-Security (UsernameToken) sur le SOAP | fait : mot de passe haché, nonce, date, rejeu refusé | `WsConfig.java` (serveur), `SceauDiwanInjecteur.java` (Gateway), `EnteteWsse.java` (orchestrateur) |
+| WS-Security (UsernameToken) sur le SOAP | fait : mot de passe haché, nonce, date, rejeu refusé | `WsConfig.java` (serveur), `SceauRegistreInjecteur.java` (Gateway), `EnteteWsse.java` (orchestrateur) |
 | REST inspiré de FHIR | fait (lecture seule) | `FhirController.java` |
 | Téléconsultation (lien Jitsi) | fait | champ `visioUrl` des rendez-vous |
-| Résumé IA de la fiche d'intervention | fait ; **modèle de langage non testé de bout en bout** (aucune clé d'API dans le dépôt) | `fatin` |
+| Résumé IA de la fiche d'intervention | fait ; **modèle de langage non testé de bout en bout** (aucune clé d'API dans le dépôt) | `triage` |
 | Carte d'ambulance | fait : schéma SVG du Grand Tunis, ambulances par statut, trajet animé vers le domicile (temps x60) | `Carte.jsx` |
 | Observabilité (correlation-id, Prometheus, Grafana) | fait | tous les services |
 
@@ -67,10 +67,10 @@ Voir [`ARCHITECTURE.md`](ARCHITECTURE.md) pour les schémas et [`DEMO.md`](DEMO.
 |---|---|---|
 | Unitaires Java | SOAP (13), REST (16), Gateway (24), gRPC (29), GraphQL (10), orchestrateur (38) | 130 tests |
 | Unitaires Python | service IA (20), scénarios du simulateur (10) | 30 tests |
-| Bout en bout, partie A | `tools/smoke-test-a.sh` : sécurité, rôles, REST, FHIR, SOAP et WS-Security, urgences, erreurs | 72 vérifications |
+| Bout en bout, partie A | `tools/smoke-test-a.sh` : sécurité, rôles, REST, FHIR, SOAP et WS-Security, urgences, erreurs | 75 vérifications |
 | Bout en bout, chaîne d'urgence | `tools/smoke-test-b.sh` : capteurs → alerte → 4 étapes → fiche chez le médecin, idempotence, SSE, métriques | 31 vérifications |
 | Résilience | `tools/chaos-demo.sh` : coupe réellement le SOAP, le GraphQL, le service IA puis le REST pendant une intervention | 20 vérifications |
-| Contrat | `dar.openapi.yaml` validé par Spectral ; WSDL et exemples validés par `xmllint` | 0 erreur |
+| Contrat | `guichet.openapi.yaml` validé par Spectral ; WSDL et exemples validés par `xmllint` | 0 erreur |
 | Intégration continue | `.github/workflows/ci.yml` : tests de tous les services, build du client, contrats, docker-compose | écrite et validée en syntaxe ; **pas encore exécutée sur GitHub** |
 
 Ces tests ont trouvé des défauts réels, corrigés :
@@ -84,7 +84,7 @@ Ces tests ont trouvé des défauts réels, corrigés :
 
 | Limite | Détail |
 |---|---|
-| WS-Security | un seul compte de service (`diwan-client`), mot de passe dans `.env`, partagé par le SOAP, la Gateway et l'orchestrateur ; pas de signature ni de chiffrement des messages (le haché protège le mot de passe, pas le contenu), pas de TLS. L'accès direct au SOAP (port 8081) exige l'en-tête ; le WSDL reste libre. |
+| WS-Security | un seul compte de service (`registre-client`), mot de passe dans `.env`, partagé par le SOAP, la Gateway et l'orchestrateur ; pas de signature ni de chiffrement des messages (le haché protège le mot de passe, pas le contenu), pas de TLS. L'accès direct au SOAP (port 8081) exige l'en-tête ; le WSDL reste libre. |
 | Carte d'ambulance | schéma sans fond de carte (hors ligne) ; la position de l'ambulance est interpolée côté client entre sa base et le domicile du patient, ce n'est pas un suivi GPS. |
 | Modèle de langage | le résumé par un LLM est codé (clé `ANTHROPIC_API_KEY`) et testé avec un faux serveur, mais **pas avec le vrai service**. Sans clé, le modèle de phrases est utilisé. Activer le LLM envoie la fiche du patient à un service externe : à réserver aux données de test. |
 | Domicile du patient | le jeu de données n'a pas d'adresse : le domicile utilisé pour choisir l'ambulance est **simulé** (stable par patient, Grand Tunis). |
@@ -98,15 +98,15 @@ Ces tests ont trouvé des défauts réels, corrigés :
 
 | Partie | Responsable | Livrables |
 |---|---|---|
-| Socle, SOAP, REST, Gateway, client web (partie A) | personne A | `diwan.wsdl`, `dar.openapi.yaml`, services, Gateway, client, bonus FHIR / Jitsi / observabilité |
-| Contrats de la partie B | personne B (Nour) | `rassad.proto`, `basira.graphql`, `mounassik-api.md` (fusionnés dans `master`) |
+| Socle, SOAP, REST, Gateway, client web (partie A) | personne A | `registre.wsdl`, `guichet.openapi.yaml`, services, Gateway, client, bonus FHIR / Jitsi / observabilité |
+| Contrats de la partie B | personne B (Nour) | `veille.proto`, `vigie.graphql`, `regulation-api.md` (fusionnés dans `master`) |
 | Services de la partie B | écrits à la demande de A sur la branche `feat/partie-b-complete`, d'après les contrats de Nour | gRPC, GraphQL, orchestrateur, IA, simulateur |
 
 **Relecture par B (à faire avant fusion dans `master`)** : la partie B a été implémentée sans que Nour la voie. Points à lui faire valider :
 
-1. `contracts/mounassik-api.md` : j'y ai **ajouté** des champs facultatifs (`dossier`, `ambulanceId`, `etaMinutes`, `appointmentId`, `severity`, `news2Score`, `reason`) et deux routes (`/journal`, `/cancel`). Rien n'a été retiré ni renommé.
-2. Seuils de gravité NEWS2 (`PolitiqueDeSignaux.java`) : total ≥ 7 critique, 5-6 élevé, un seul paramètre à 3 moyen, seuils absolus (SpO2 < 90 %, pouls > 140 ou < 40, PAS < 85), chute = au moins élevé, tendance = hausse d'au moins 2 points sur 5 mesures.
-3. Déclenchement du workflow : alertes de gravité `CRITIQUE` uniquement (paramètre `mounassik.trigger-severity`).
+1. `contracts/regulation-api.md` : j'y ai **ajouté** des champs facultatifs (`dossier`, `ambulanceId`, `etaMinutes`, `appointmentId`, `severity`, `news2Score`, `reason`) et deux routes (`/journal`, `/cancel`). Rien n'a été retiré ni renommé.
+2. Seuils de gravité NEWS2 (`BaremeDeSignaux.java`) : total ≥ 7 critique, 5-6 élevé, un seul paramètre à 3 moyen, seuils absolus (SpO2 < 90 %, pouls > 140 ou < 40, PAS < 85), chute = au moins élevé, tendance = hausse d'au moins 2 points sur 5 mesures.
+3. Déclenchement du workflow : alertes de gravité `CRITIQUE` uniquement (paramètre `regulation.trigger-severity`).
 4. Le fichier `docs/RAPPORT_PERSONNE_B.md` décrit le cahier des charges suivi.
 
 ## 8. Lancer et vérifier
@@ -114,7 +114,7 @@ Ces tests ont trouvé des défauts réels, corrigés :
 ```bash
 cp .env.example .env                 # renseigner POSTGRES_PASSWORD, JWT_SECRET, DEMO_PASSWORD
 docker compose up -d --build         # plateforme complète
-bash tools/smoke-test-a.sh           # 72 vérifications
+bash tools/smoke-test-a.sh           # 75 vérifications
 bash tools/smoke-test-b.sh           # 31 vérifications
 bash tools/chaos-demo.sh             # 20 vérifications, coupe réellement des services
 bash tools/reset-demo.sh             # remet la démo à zéro
