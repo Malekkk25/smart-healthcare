@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { ErrorBox, Loading, PageTitle, useFetch } from '../ui.jsx';
+import { Empty, ErrorBox, Loading, PageTitle, useFetch } from '../ui.jsx';
 
 export default function Ordonnances() {
   const { session } = useAuth();
@@ -11,7 +11,7 @@ export default function Ordonnances() {
       <PageTitle title="Mes ordonnances" subtitle={`Patient ${session.patientId}`} />
       {loading && <Loading />}
       <ErrorBox error={error} />
-      {data && data.length === 0 && <p className="muted">Aucune ordonnance.</p>}
+      {data && data.length === 0 && <section className="card"><Empty icon="pill" title="Aucune ordonnance">Vos ordonnances apparaîtront ici après une consultation.</Empty></section>}
       {data && data.map((o) => (
         <section className="card" key={o.id}>
           <h2>{o.id} <span className="muted small">du {new Date(o.date).toLocaleDateString('fr-FR')} · médecin {o.doctorId}</span></h2>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, streamEvents } from '../api.js';
-import { Badge, ErrorBox, fmtDateTime, Loading, PageTitle } from '../ui.jsx';
+import { Badge, Empty, ErrorBox, fmtDateTime, Loading, PageTitle } from '../ui.jsx';
 
 const LIBELLES = { ALERTE: '1. Alerte', DROITS: '2. Droits', PRISE_EN_CHARGE: '3. Prise en charge', FICHE: '4. Fiche' };
 
@@ -45,7 +45,7 @@ export default function Interventions() {
         <div className="alert alert-error" key={i}><strong>Alerte administrateur</strong><p>{a.message}</p></div>
       ))}
       {liste === null && <Loading />}
-      {liste && liste.length === 0 && !erreur && <p className="muted">Aucune intervention.</p>}
+      {liste && liste.length === 0 && !erreur && <section className="card"><Empty icon="activity" title="Aucune intervention">Une intervention démarre automatiquement dès qu'une alerte critique est détectée.</Empty></section>}
       {liste && liste.map((w) => (
         <section className="card" key={w.id}>
           <div className="row spread">

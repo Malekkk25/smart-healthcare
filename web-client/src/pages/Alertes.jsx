@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { graphql, subscribe } from '../api.js';
-import { Badge, ErrorBox, fmtDateTime, PageTitle } from '../ui.jsx';
+import { Badge, Empty, ErrorBox, fmtDateTime, PageTitle } from '../ui.jsx';
 
 const CHAMPS = 'id patientId raisedAt severity news2Score reason trendWorsening status patient { nom prenom service }';
 const RECENTES = `{ alerts(status: OPEN, limit: 30) { ${CHAMPS} } }`;
@@ -37,7 +37,7 @@ export default function Alertes() {
         Flux : <strong>{statut}</strong> · {alertes.length} alerte(s) ouverte(s)
       </p>
       <ErrorBox error={erreur} />
-      {alertes.length === 0 && !erreur && <p className="muted">Aucune alerte ouverte pour le moment.</p>}
+      {alertes.length === 0 && !erreur && <section className="card"><Empty icon="check" title="Aucune alerte ouverte">Tout est calme. Les nouvelles alertes s'afficheront ici automatiquement.</Empty></section>}
       {alertes.map((a) => (
         <section key={a.id} className={`card alert-card sev-${a.severity} ${nouvelles.current.has(a.id) ? 'nouvelle' : ''}`}>
           <div className="row spread">

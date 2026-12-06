@@ -1,6 +1,9 @@
-import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
+import { Avatar, Icon, Logo } from './ui.jsx';
 import Login from './pages/Login.jsx';
+import Accueil from './pages/Accueil.jsx';
 import RendezVous from './pages/RendezVous.jsx';
 import Ordonnances from './pages/Ordonnances.jsx';
 import Profil from './pages/Profil.jsx';
@@ -13,49 +16,77 @@ import Ambulances from './pages/Ambulances.jsx';
 import Interventions from './pages/Interventions.jsx';
 import Carte from './pages/Carte.jsx';
 
+// [chemin, libellé, icône] ; un libellé de groupe est une chaîne seule
 const NAV = {
   PATIENT: [
-    ['/rendez-vous', 'Mes rendez-vous'],
-    ['/ordonnances', 'Mes ordonnances'],
-    ['/profil', 'Mon profil'],
-    ['/droits', 'Mes droits CNAM'],
+    ['/accueil', 'Accueil', 'home'],
+    'Mon suivi',
+    ['/rendez-vous', 'Mes rendez-vous', 'calendar'],
+    ['/ordonnances', 'Mes ordonnances', 'pill'],
+    ['/droits', 'Mes droits CNAM', 'shield'],
+    ['/profil', 'Mon profil', 'user'],
   ],
   MEDECIN: [
-    ['/patients', 'Patients'],
-    ['/alertes', 'Alertes en direct'],
-    ['/interventions', 'Interventions'],
-    ['/carte', 'Carte'],
-    ['/droits', 'Droits CNAM'],
+    ['/accueil', 'Tableau de bord', 'home'],
+    'Surveillance',
+    ['/alertes', 'Alertes en direct', 'bell'],
+    ['/interventions', 'Interventions', 'activity'],
+    ['/carte', 'Carte des secours', 'map'],
+    'Patientèle',
+    ['/patients', 'Patients', 'users'],
+    ['/droits', 'Droits CNAM', 'shield'],
   ],
   ADMIN: [
-    ['/ambulances', 'Ambulances et urgences'],
-    ['/creneaux', 'Créneaux'],
-    ['/interventions', 'Interventions'],
-    ['/carte', 'Carte'],
-    ['/patients', 'Patients'],
-    ['/droits', 'Droits CNAM'],
+    ['/accueil', 'Tableau de bord', 'home'],
+    'Opérations',
+    ['/interventions', 'Interventions', 'activity'],
+    ['/carte', 'Carte des secours', 'map'],
+    ['/ambulances', 'Ambulances et urgences', 'truck'],
+    ['/creneaux', 'Créneaux', 'clock'],
+    'Patientèle',
+    ['/patients', 'Patients', 'users'],
+    ['/droits', 'Droits CNAM', 'shield'],
   ],
 };
 
-const HOME = { PATIENT: '/rendez-vous', MEDECIN: '/patients', ADMIN: '/ambulances' };
+const ROLE_LABEL = { PATIENT: 'patient', MEDECIN: 'médecin', ADMIN: 'administrateur' };
+const HOME = '/accueil';
 
 function Layout() {
   const { session, logout } = useAuth();
+  const [ouvert, setOuvert] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => { setOuvert(false); }, [pathname]);
+
   return (
-    <div className="app">
-      <header className="topbar">
-        <span className="brand">Smart Healthcare</span>
-        <nav>
-          {NAV[session.role].map(([to, label]) => (
-            <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'active' : '')}>{label}</NavLink>
-          ))}
+    <div className={`app ${ouvert ? 'menu-open' : ''}`}>
+      <aside className="sidebar" aria-label="Navigation principale">
+        <Logo light />
+        <nav className="nav">
+          {NAV[session.role].map((item) => (typeof item === 'string'
+            ? <span key={item} className="nav-label">{item}</span>
+            : (
+              <NavLink key={item[0]} to={item[0]} className={({ isActive }) => (isActive ? 'active' : '')}>
+                <Icon name={item[2]} />{item[1]}
+              </NavLink>
+            )))}
         </nav>
-        <div className="user">
-          <span>{session.user} <span className="badge badge-muted">{session.role.toLowerCase()}</span></span>
-          <button className="btn btn-ghost" onClick={logout}>Déconnexion</button>
+        <div className="side-user">
+          <Avatar name={session.user} />
+          <div className="who"><strong>{session.user}</strong><span>{ROLE_LABEL[session.role]}</span></div>
+          <button className="icon-btn" onClick={logout} title="Se déconnecter" aria-label="Se déconnecter"><Icon name="logout" size={18} /></button>
         </div>
-      </header>
-      <main className="content"><Outlet /></main>
+      </aside>
+      {ouvert && <div className="scrim" onClick={() => setOuvert(false)} />}
+
+      <div className="main">
+        <div className="mobilebar">
+          <button className="icon-btn" onClick={() => setOuvert(true)} aria-label="Ouvrir le menu"><Icon name="menu" /></button>
+          <Logo size={30} />
+          <Avatar name={session.user} size={32} />
+        </div>
+        <main className="content"><Outlet /></main>
+      </div>
     </div>
   );
 }
@@ -64,7 +95,7 @@ function Layout() {
 function Protected({ roles, children }) {
   const { session } = useAuth();
   if (!session) return <Navigate to="/connexion" replace />;
-  if (roles && !roles.includes(session.role)) return <Navigate to={HOME[session.role]} replace />;
+  if (roles && !roles.includes(session.role)) return <Navigate to={HOME} replace />;
   return children;
 }
 
@@ -73,9 +104,10 @@ export default function App() {
   const staff = ['MEDECIN', 'ADMIN'];
   return (
     <Routes>
-      <Route path="/connexion" element={session ? <Navigate to={HOME[session.role]} replace /> : <Login />} />
+      <Route path="/connexion" element={session ? <Navigate to={HOME} replace /> : <Login />} />
       <Route element={<Protected><Layout /></Protected>}>
-        <Route path="/" element={session ? <Navigate to={HOME[session.role]} replace /> : null} />
+        <Route path="/" element={<Navigate to={HOME} replace />} />
+        <Route path="/accueil" element={<Accueil />} />
         <Route path="/rendez-vous" element={<Protected roles={['PATIENT']}><RendezVous /></Protected>} />
         <Route path="/ordonnances" element={<Protected roles={['PATIENT']}><Ordonnances /></Protected>} />
         <Route path="/profil" element={<Protected roles={['PATIENT']}><Profil /></Protected>} />

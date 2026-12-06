@@ -1,30 +1,49 @@
 import { Link, useParams } from 'react-router-dom';
 import { api, graphql } from '../api.js';
-import { Badge, ErrorBox, fmtDateTime, Loading, PageTitle, useFetch } from '../ui.jsx';
+import { Avatar, Badge, Empty, ErrorBox, fmtDateTime, Icon, Loading, PageTitle, Sparkline, useFetch, vitalTone } from '../ui.jsx';
 
 // Une seule requête GraphQL pour les constantes, les alertes ouvertes et le traitement (contracts/dashboard.graphql)
 const FICHE = `query Fiche($id: ID!) {
   patient(id: $id) {
     latestVital { measuredAt heartRate respRate spo2 systolicBp diastolicBp temperature onOxygen consciousness }
+    vitals(limit: 30) { measuredAt heartRate respRate spo2 systolicBp }
     alerts(status: OPEN) { id raisedAt severity news2Score reason trendWorsening }
     treatment { ordonnances { id date doctorId medicaments { nom posologie dureeJours } } }
   }
 }`;
 
-function Constantes({ v }) {
+const CONSCIENCE = {
+  ALERT: 'Éveillé', CONFUSION: 'Confus', VOICE: 'Répond à la voix', PAIN: 'Répond à la douleur', UNRESPONSIVE: 'Inconscient',
+};
+
+function Constantes({ v, serie }) {
+  // [libellé, valeur, unité, clé de seuil, série pour la courbe]
   const items = [
-    ['Pouls', v.heartRate, '/min'], ['Fréq. resp.', v.respRate, '/min'], ['SpO2', v.spo2, '%'],
-    ['Tension', v.systolicBp != null ? `${v.systolicBp}/${v.diastolicBp}` : null, 'mmHg'],
-    ['Température', v.temperature, '°C'], ['Conscience', v.consciousness, ''],
+    ['Pouls', v.heartRate, '/min', 'pouls', serie.map((x) => x.heartRate)],
+    ['Saturation O2', v.spo2, '%', 'spo2', serie.map((x) => x.spo2)],
+    ['Fréq. respiratoire', v.respRate, '/min', 'fr', serie.map((x) => x.respRate)],
+    ['Tension systolique', v.systolicBp, 'mmHg', 'pas', serie.map((x) => x.systolicBp)],
+    ['Température', v.temperature, '°C', 'temp', null],
   ];
   return (
     <>
       <div className="vitals">
-        {items.map(([nom, val, unite]) => (
-          <div className="vital" key={nom}><span>{nom}</span><b>{val ?? '-'}</b><span>{unite}</span></div>
-        ))}
+        {items.map(([nom, val, unite, cle, courbe]) => {
+          const ton = vitalTone(cle, val);
+          return (
+            <div className={`vital t-${ton}`} key={nom}>
+              <span>{nom}</span>
+              <b>{val ?? '-'} <small className="muted">{unite}</small></b>
+              {courbe && <Sparkline values={[...courbe].reverse()} width={130} height={34} tone={ton} />}
+            </div>
+          );
+        })}
+        <div className={`vital t-${v.consciousness && v.consciousness !== 'ALERT' ? 'bad' : 'ok'}`}>
+          <span>Conscience</span><b>{CONSCIENCE[v.consciousness] || v.consciousness}</b>
+          {v.onOxygen && <span>sous oxygène</span>}
+        </div>
       </div>
-      <p className="muted small">Mesure du {fmtDateTime(v.measuredAt)}{v.onOxygen ? ' · sous oxygène' : ''}</p>
+      <p className="muted small">Mesure du {fmtDateTime(v.measuredAt)} · courbes : 30 dernières mesures</p>
     </>
   );
 }
@@ -45,8 +64,15 @@ export default function FichePatient() {
 
   return (
     <>
-      <p><Link to="/patients">← Patients</Link></p>
-      <PageTitle title={patient.data ? `${patient.data.prenom} ${patient.data.nom}` : id} subtitle={id} />
+      <p className="muted small"><Link to="/patients">Patients</Link> / {id}</p>
+      <div className="patient-head">
+        <Avatar name={patient.data ? `${patient.data.prenom} ${patient.data.nom}` : id} size={64} />
+        <div className="grow">
+          <h1>{patient.data ? `${patient.data.prenom} ${patient.data.nom}` : id}</h1>
+          <p className="muted">{id}{patient.data ? ` · ${patient.data.service} · ${patient.data.pathologie}` : ''}</p>
+        </div>
+        {patient.data && <Badge value={patient.data.niveauRisque} />}
+      </div>
       {patient.loading && <Loading />}
       <ErrorBox error={patient.error} />
       {patient.data && (
@@ -78,11 +104,11 @@ export default function FichePatient() {
         <>
           <section className="card">
             <h2>Dernières constantes</h2>
-            {p.latestVital ? <Constantes v={p.latestVital} /> : <p className="muted">Aucune mesure reçue.</p>}
+            {p.latestVital ? <Constantes v={p.latestVital} serie={p.vitals || []} /> : <Empty icon="activity" title="Aucune mesure reçue">Les constantes apparaîtront dès que le capteur enverra des données.</Empty>}
           </section>
           <section className="card">
             <h2>Alertes ouvertes</h2>
-            {p.alerts.length === 0 ? <p className="muted">Aucune alerte ouverte.</p> : (
+            {p.alerts.length === 0 ? <Empty icon="check" title="Aucune alerte ouverte" /> : (
               <table>
                 <thead><tr><th>Date</th><th>Gravité</th><th>NEWS2</th><th>Motif</th></tr></thead>
                 <tbody>

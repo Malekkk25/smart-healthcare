@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { Badge, ErrorBox, Loading, PageTitle, useFetch } from '../ui.jsx';
+import { Avatar, Badge, ErrorBox, Loading, PageTitle, useFetch } from '../ui.jsx';
 
 const SERVICES = ['cardiologie', 'pneumologie', 'geriatrie', 'medecine generale'];
 const RISQUES = ['FAIBLE', 'MOYEN', 'ELEVE'];
@@ -46,7 +46,7 @@ export default function Patients() {
             {visibles.map((p) => (
               <tr key={p.id}>
                 <td><Link to={`/patients/${p.id}`}>{p.id}</Link></td>
-                <td>{p.prenom} {p.nom}</td><td>{p.service}</td><td>{p.pathologie}</td>
+                <td><span className="person"><Avatar name={`${p.prenom} ${p.nom}`} size={30} />{p.prenom} {p.nom}</span></td><td>{p.service}</td><td>{p.pathologie}</td>
                 <td><Badge value={p.niveauRisque} /></td>
               </tr>
             ))}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { Badge, ErrorBox, fmtDateTime, fmtTime, Loading, PageTitle, useFetch } from '../ui.jsx';
+import { Badge, Empty, ErrorBox, fmtDateTime, fmtTime, Loading, PageTitle, useFetch } from '../ui.jsx';
 
 const MEDECINS = ['DOC-001', 'DOC-002', 'DOC-003'];
 
@@ -60,7 +60,7 @@ export default function RendezVous() {
         <h2>Rendez-vous planifiés</h2>
         {liste.loading && <Loading />}
         <ErrorBox error={liste.error} />
-        {liste.data && (liste.data.length === 0 ? <p className="muted">Aucun rendez-vous.</p> : (
+        {liste.data && (liste.data.length === 0 ? <Empty icon="calendar" title="Aucun rendez-vous">Réservez un créneau ci-dessous.</Empty> : (
           <table>
             <thead><tr><th>Référence</th><th>Date</th><th>Médecin</th><th>Motif</th><th>Statut</th><th /></tr></thead>
             <tbody>
@@ -96,7 +96,7 @@ export default function RendezVous() {
         </div>
         {creneaux.loading && <Loading>Recherche des créneaux…</Loading>}
         <ErrorBox error={creneaux.error} />
-        {creneaux.data && (creneaux.data.length === 0 ? <p className="muted">Aucun créneau libre ce jour-là.</p> : (
+        {creneaux.data && (creneaux.data.length === 0 ? <Empty icon="clock" title="Aucun créneau libre ce jour-là">Essayez une autre date ou un autre médecin.</Empty> : (
           <div className="slots">
             {creneaux.data.map((c) => (
               <button key={c.id} className={`slot ${c.urgence ? 'slot-urgence' : ''}`} onClick={() => reserver(c.id)}
