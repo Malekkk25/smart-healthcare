@@ -79,4 +79,3 @@ jobs:
           cp .env.example .env
           docker compose config -q
           docker compose --profile demo --profile observability config -q
-          docker compose -f docker-compose.yml -f docker-compose.stubs.yml config -q

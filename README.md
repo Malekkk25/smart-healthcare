@@ -24,7 +24,6 @@ Documents :
 - [`contracts/conventions.md`](contracts/conventions.md) : identifiants, JWT, erreurs, jeu de données, ports.
 - [`contracts/`](contracts/) : `registre.wsdl`, `guichet.openapi.yaml` (A), `vigie.graphql`, `regulation-api.md`, `veille.proto` (B).
 - [`tools/capteurs/`](tools/capteurs/README.md) : simulateur de capteurs (4 scénarios reproductibles).
-- [`tools/b-stubs/`](tools/b-stubs/README.md) : stubs du GraphQL et de l'orchestrateur, pour développer le client sans la chaîne complète (`docker-compose.stubs.yml`).
 
 ## Structure
 
