@@ -34,3 +34,5 @@ venv/
 *.iml
 .DS_Store
 Thumbs.db
+tools/capteurs/*_pb2.py
+tools/capteurs/*_pb2_grpc.py

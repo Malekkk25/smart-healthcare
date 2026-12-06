@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:registre="http://nabd.tn/registre">
+  <soapenv:Body>
+    <soapenv:Fault>
+      <faultcode>soapenv:Client</faultcode>
+      <faultstring>Patient inconnu</faultstring>
+      <detail>
+        <registre:AssureInconnuFault>
+          <registre:patientId>PAT-9999</registre:patientId>
+          <registre:message>Aucun patient avec cet identifiant</registre:message>
+        </registre:AssureInconnuFault>
+      </detail>
+    </soapenv:Fault>
+  </soapenv:Body>
+</soapenv:Envelope>

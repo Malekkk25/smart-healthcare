@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:registre="http://nabd.tn/registre">
+  <soapenv:Body>
+    <registre:lireHistoriqueSoinsRequest>
+      <registre:patientId>PAT-1001</registre:patientId>
+    </registre:lireHistoriqueSoinsRequest>
+  </soapenv:Body>
+</soapenv:Envelope>

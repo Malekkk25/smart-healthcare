@@ -12,14 +12,14 @@ flowchart TB
     gw["API Gateway<br/>JWT, rôles, correlation-id, CORS, limitation de débit<br/>:8080"]
 
     subgraph P1["Partie 1 : données et accès (A)"]
-        soap["Dossier patient<br/>SOAP, WSDL, droits CNAM<br/>:8081 · diwan_db"]
-        rest["Portail patient<br/>REST, OpenAPI, RDV, ordonnances, ambulances<br/>:8082 · dar_db"]
+        soap["Dossier patient<br/>SOAP, WSDL, droits CNAM<br/>:8081 · registre_db"]
+        rest["Portail patient<br/>REST, OpenAPI, RDV, ordonnances, ambulances<br/>:8082 · guichet_db"]
     end
 
     subgraph P2["Partie 2 : temps réel et intelligence (B)"]
         gql["Tableau médical<br/>GraphQL, SDL, vue consolidée<br/>:8083"]
-        grpc["Télémétrie<br/>gRPC, .proto, NEWS2, alertes<br/>:9090 · rassad_db"]
-        orch["Orchestrateur des urgences<br/>saga, reprises, mode dégradé, SSE<br/>:8085 · mounassik_db"]
+        grpc["Télémétrie<br/>gRPC, .proto, NEWS2, alertes<br/>:9090 · veille_db"]
+        orch["Orchestrateur des urgences<br/>saga, reprises, mode dégradé, SSE<br/>:8085 · regulation_db"]
         ai["Service IA de triage<br/>score de risque, résumé<br/>:8086"]
         sim["Capteurs virtuels<br/>script Python"]
     end
@@ -30,9 +30,9 @@ flowchart TB
     gw --> gql
     gw --> orch
 
-    sim -->|DeverserConstantes| grpc
-    grpc -->|SuivreSignaux| orch
-    grpc -->|SuivreSignaux, constantes| gql
+    sim -->|TransmettreReleves| grpc
+    grpc -->|SurveillerAlertes| orch
+    grpc -->|SurveillerAlertes, constantes| gql
     gql -->|profil, ordonnances| rest
 
     orch -->|droits| soap
@@ -53,7 +53,7 @@ Règles d'architecture :
 
 ```mermaid
 flowchart LR
-    A["1. Alerte gRPC<br/>NEWS2 critique<br/>ou seuil dépassé"] --> B["2. Droits, dossier<br/>SOAP sonderCouverture"]
+    A["1. Alerte gRPC<br/>NEWS2 critique<br/>ou seuil dépassé"] --> B["2. Droits, dossier<br/>SOAP controlerAffiliation"]
     B --> C["3. Prise en charge<br/>REST : ambulance<br/>ou créneau urgent"]
     C --> D["4. Fiche enrichie<br/>GraphQL + résumé IA<br/>poussée au médecin"]
 
@@ -71,7 +71,7 @@ flowchart LR
 > La couverture d'assurance ne bloque **jamais** l'envoi des secours : elle sert à la facturation, d'où le mode dégradé de l'étape 2.
 > Un SOAP Fault métier (droits expirés, patient inconnu) est un **résultat**, pas une panne.
 
-Chaque étape écrit son statut dans `mounassik_db` et le publie en SSE (page « Interventions »). Statuts d'étape :
+Chaque étape écrit son statut dans `regulation_db` et le publie en SSE (page « Interventions »). Statuts d'étape :
 `PENDING` → `RUNNING` → `SUCCEEDED`, ou `DEGRADED` (repli utilisé), ou `FAILED`.
 
 ### Séquence nominale
@@ -88,15 +88,15 @@ sequenceDiagram
     participant I as Service IA
     participant M as Médecin (navigateur)
 
-    S->>T: DeverserConstantes (constantes)
+    S->>T: TransmettreReleves (constantes)
     T->>T: score NEWS2, règles d'alerte, dédoublonnage
-    T-->>O: SuivreSignaux : alerte CRITIQUE
-    T-->>G: SuivreSignaux : alerte CRITIQUE
-    G-->>M: subscription signalEmis (WebSocket)
+    T-->>O: SurveillerAlertes : alerte CRITIQUE
+    T-->>G: SurveillerAlertes : alerte CRITIQUE
+    G-->>M: subscription alerteDeclenchee (WebSocket)
     O->>O: crée l'intervention (clé unique = alertId)
-    O->>E: sonderCouverture
+    O->>E: controlerAffiliation
     E-->>O: droits ouverts, 80 %
-    O->>R: POST /secours/depeche (idempotent)
+    O->>R: POST /secours/mobilisation (idempotent)
     R-->>O: AMB-03, ETA 7 min
     O->>G: query patient (profil, constantes, alertes, traitement)
     G->>R: profil, ordonnances
@@ -104,7 +104,7 @@ sequenceDiagram
     G-->>O: fiche
     O->>I: POST /triage
     I-->>O: score de risque, résumé
-    O-->>M: SSE : ETAPE_MISE_A_JOUR, INTERVENTION_CLOSE
+    O-->>M: SSE : ETAPE_AVANCEE, INTERVENTION_TERMINEE
     M->>G: fiche patient (une requête)
 ```
 
@@ -122,10 +122,10 @@ sequenceDiagram
 
 | Base | Service | Contenu |
 |---|---|---|
-| `diwan_db` | diwan | patients (droits CNAM), nomenclature des actes, feuilles de soins, prises en charge |
-| `dar_db` | dar | patients, créneaux, rendez-vous, ordonnances, ambulances, envois d'urgence |
-| `rassad_db` | rassad | constantes vitales (avec score NEWS2), alertes |
-| `mounassik_db` | mounassik | interventions, étapes, journal d'exécution, tâches différées |
+| `registre_db` | registre | patients (droits CNAM), nomenclature des actes, feuilles de soins, prises en charge |
+| `guichet_db` | guichet | patients, créneaux, rendez-vous, ordonnances, ambulances, envois d'urgence |
+| `veille_db` | veille | constantes vitales (avec score NEWS2), alertes |
+| `regulation_db` | regulation | interventions, étapes, journal d'exécution, tâches différées |
 
 Les mêmes 20 patients (`PAT-000001` à `PAT-000020`, `contracts/seed/patients.json`) existent dans les bases et dans le simulateur.
 
@@ -133,9 +133,9 @@ Les mêmes 20 patients (`PAT-000001` à `PAT-000020`, `contracts/seed/patients.j
 
 | Contrat | Fichier | Technologie |
 |---|---|---|
-| Dossier patient | `contracts/diwan/diwan.wsdl`, `diwan.xsd` | SOAP 1.1 document/literal |
-| Portail patient | `contracts/dar.openapi.yaml` | REST, OpenAPI 3.0 |
-| Tableau médical | `contracts/basira.graphql` | GraphQL (requêtes, filtres, subscription) |
-| Télémétrie | `contracts/rassad.proto` | gRPC (flux client et serveur) |
-| Orchestrateur | `contracts/mounassik-api.md` | REST + SSE |
+| Dossier patient | `contracts/registre/registre.wsdl`, `registre.xsd` | SOAP 1.1 document/literal |
+| Portail patient | `contracts/guichet.openapi.yaml` | REST, OpenAPI 3.0 |
+| Tableau médical | `contracts/vigie.graphql` | GraphQL (requêtes, filtres, subscription) |
+| Télémétrie | `contracts/veille.proto` | gRPC (flux client et serveur) |
+| Orchestrateur | `contracts/regulation-api.md` | REST + SSE |
 | Conventions | `contracts/conventions.md` | identifiants, JWT, erreurs, ports |

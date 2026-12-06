@@ -1,7 +1,0 @@
-package tn.nabd.basira;
-
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
-/** Adresses des services appelés (noms Docker par défaut) et délai maximal d'un appel. */
-@ConfigurationProperties(prefix = "dashboard")
-public record BasiraProperties(String restUrl, String telemetryTarget, int timeoutMs) {}

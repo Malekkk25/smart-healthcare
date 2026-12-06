@@ -1,4 +1,4 @@
-CREATE DATABASE diwan_db;
-CREATE DATABASE dar_db;
-CREATE DATABASE rassad_db;
-CREATE DATABASE mounassik_db;
+CREATE DATABASE registre_db;
+CREATE DATABASE guichet_db;
+CREATE DATABASE veille_db;
+CREATE DATABASE regulation_db;

@@ -1,4 +1,4 @@
-"""Convertit contracts/seed/patients.json en scripts SQL pour diwan_db et dar_db.
+"""Convertit contracts/seed/patients.json en scripts SQL pour registre_db et guichet_db.
 
 Usage (depuis la racine du dépôt) : python contracts/seed/generate_sql.py
 """
@@ -14,12 +14,12 @@ def q(value):
 with open("contracts/seed/patients.json", encoding="utf-8") as f:
     patients = json.load(f)
 
-diwan = ["-- Généré par contracts/seed/generate_sql.py : ne pas modifier à la main"]
+registre = ["-- Généré par contracts/seed/generate_sql.py : ne pas modifier à la main"]
 portal = ["-- Généré par contracts/seed/generate_sql.py : ne pas modifier à la main"]
 
 for p in patients:
     fin_droits = "2026-06-30" if p["id"] in EXPIRES else "2027-12-31"
-    diwan.append(
+    registre.append(
         "INSERT INTO patient (id, nom, prenom, numero_assure, taux_remboursement, date_fin_droits) VALUES "
         f"({q(p['id'])}, {q(p['nom'])}, {q(p['prenom'])}, {q(p['numeroAssure'])}, {p['tauxRemboursement']}, {q(fin_droits)}) "
         "ON CONFLICT (id) DO NOTHING;"
@@ -32,8 +32,8 @@ for p in patients:
     )
 
 targets = {
-    "services/diwan/src/main/resources/data-patients.sql": diwan,
-    "services/dar/src/main/resources/data-patients.sql": portal,
+    "services/registre/src/main/resources/data-patients.sql": registre,
+    "services/guichet/src/main/resources/data-patients.sql": portal,
 }
 for path, lines in targets.items():
     with open(path, "w", encoding="utf-8", newline="\n") as out:
