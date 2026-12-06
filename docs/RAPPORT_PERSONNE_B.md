@@ -1,13 +1,13 @@
 # Rapport pour la personne B : ce qui est fait, ce qu'il reste à faire
 
-> **Mise à jour du 24/11/2026 : la partie 2 est implémentée.** À la demande de A, les services de B (`grpc-telemetry`,
-> `graphql-dashboard`, `orchestrator`, `ai-triage`, simulateur de capteurs) ont été écrits en s'appuyant sur les contrats
-> de Nour (`telemetry.proto`, `dashboard.graphql`, `workflow-api.md`, fusionnés dans `master`), sur la branche
+> **Mise à jour du 24/11/2026 : la partie 2 est implémentée.** À la demande de A, les services de B (`rassad`,
+> `basira`, `mounassik`, `fatin`, simulateur de capteurs) ont été écrits en s'appuyant sur les contrats
+> de Nour (`rassad.proto`, `basira.graphql`, `mounassik-api.md`, fusionnés dans `master`), sur la branche
 > `feat/partie-b-complete`. **Nour doit relire ce travail** (voir `docs/RAPPORT_FINAL.md`, section « Relecture par B »)
 > et peut le reprendre, le corriger ou le compléter : tout ce qui suit décrit l'état **avant** cette implémentation et sert
 > de cahier des charges détaillé (barème NEWS2, replis, critères de réussite), qui a été suivi.
 
-Date : 22 novembre 2026 · Auteur : personne A · Dépôt : `smart-healthcare`
+Date : 22 novembre 2026 · Auteur : personne A · Dépôt : `nabd`
 
 Ce document est écrit pour que B puisse démarrer **sans poser de question à A**. Il dit :
 1. ce que A a livré et comment le faire tourner (sections 1 à 3) ;
@@ -15,19 +15,19 @@ Ce document est écrit pour que B puisse démarrer **sans poser de question à A
 3. **ce que B doit faire, bloc par bloc, avec les critères de réussite** (sections 5 à 11) ;
 4. ce que A attend de B pour finir ses propres pages, et les points à valider ensemble (sections 12 à 14).
 
-Le plan de référence est « Smart Healthcare SOC : plan de travail en binôme ». Les ports, bases et technologies proposés y sont repris.
+Le plan de référence est « Nabd SOC : plan de travail en binôme ». Les ports, bases et technologies proposés y sont repris.
 
 ---
 
 ## 1. Résumé en dix lignes
 
-- La **Partie 1 (A) est livrée dans son périmètre « cœur »** : socle (dépôt, docker-compose, jeu de 20 patients), contrats `ehr.wsdl` et `portal.openapi.yaml`, service **SOAP** (8081), service **REST** (8082), **Gateway** (8080, JWT, rôles, correlation-id, CORS, limitation de débit, audit), **client web** (3000).
+- La **Partie 1 (A) est livrée dans son périmètre « cœur »** : socle (dépôt, docker-compose, jeu de 20 patients), contrats `diwan.wsdl` et `dar.openapi.yaml`, service **SOAP** (8081), service **REST** (8082), **Gateway** (8080, JWT, rôles, correlation-id, CORS, limitation de débit, audit), **client web** (3000).
 - Tout démarre avec un seul `docker compose up -d --build`. Un script de test de bout en bout (`tools/smoke-test-a.sh`) vérifie la sécurité, le REST, le SOAP et les urgences à travers la Gateway.
 - **B n'est bloquée sur rien de technique** : les services de A sont réels (pas de stubs), à jour et testés. B peut brancher directement son GraphQL et son orchestrateur sur le vrai REST et le vrai SOAP.
-- Les trois contrats de B (`telemetry.proto`, `dashboard.graphql`, `workflow-api.md`) ont été écrits par Nour (branche `feat/contrats-b`) et **fusionnés dans `master` le 24/11/2026**. Ils reprennent les propositions de la section 5. Il reste à les **valider à deux** (relecture croisée).
+- Les trois contrats de B (`rassad.proto`, `basira.graphql`, `mounassik-api.md`) ont été écrits par Nour (branche `feat/contrats-b`) et **fusionnés dans `master` le 24/11/2026**. Ils reprennent les propositions de la section 5. Il reste à les **valider à deux** (relecture croisée).
 - Côté client web, les trois pages qui dépendent de B (**fiche patient enrichie** en GraphQL, **alertes en direct** par subscription, **interventions** par API et SSE) sont **déjà branchées sur ces contrats** et testées avec des **stubs** (`tools/b-stubs`, profil Docker `stubs`, mêmes noms et ports que les vrais services). Quand B livre un vrai service, elle supprime l'entrée stub correspondante dans `docker-compose.yml` : ni le client web ni la Gateway ne changent.
 - `contracts/conventions.md` était **vide** : A l'a rédigé. B doit le relire et le corriger avant qu'il devienne définitif.
-- A a ajouté **deux routes** au contrat REST (liste de patients filtrable, liste de rendez-vous d'un patient) et rendu `/emergency/dispatch` **idempotent**. Ces changements doivent être relus par B (section 13).
+- A a ajouté **deux routes** au contrat REST (liste de patients filtrable, liste de rendez-vous d'un patient) et rendu `/secours/depeche` **idempotent**. Ces changements doivent être relus par B (section 13).
 
 **Ce qui a été vérifié le 22/11/2026** : `tools/smoke-test-a.sh` passe à **57 sur 57** (authentification, rôles, REST, SOAP via la Gateway, urgences, erreurs au format commun, limitation de débit vérifiée à part). Le client web a été essayé dans un navigateur : connexion, rendez-vous, droits CNAM (réponse SOAP et SOAP Fault « droits expirés »), liste des patients. Une erreur CORS réelle, invisible avec `curl`, y a été trouvée et corrigée.
 
@@ -52,7 +52,7 @@ Le script de test crée des données à chaque exécution (rendez-vous, feuilles
 Prérequis : Docker Desktop, `git`, `bash`, `curl`, `jq`, Python 3.
 
 ```bash
-git clone <depot> && cd smart-healthcare
+git clone <depot> && cd nabd
 cp .env.example .env
 # Éditer .env : POSTGRES_PASSWORD, JWT_SECRET (>= 32 caractères), DEMO_PASSWORD
 docker compose up -d --build        # 1re fois : plusieurs minutes (compilation Maven dans Docker)
@@ -64,8 +64,8 @@ bash tools/smoke-test-a.sh          # doit finir par « 0 échecs »
 | Client web | <http://localhost:3000> |
 | Gateway (seule entrée publique) | <http://localhost:8080> |
 | REST (accès direct, pour déboguer) | <http://localhost:8082> · Swagger : `/swagger-ui.html` |
-| SOAP (accès direct) | <http://localhost:8081/ws/ehr?wsdl> |
-| PostgreSQL | `localhost:5432` (bases `ehr_db`, `portal_db`, `telemetry_db`, `workflow_db`) |
+| SOAP (accès direct) | <http://localhost:8081/ws/diwan?wsdl> |
+| PostgreSQL | `localhost:5432` (bases `diwan_db`, `dar_db`, `rassad_db`, `mounassik_db`) |
 
 Comptes de démonstration (mot de passe = `DEMO_PASSWORD` de votre `.env`) :
 
@@ -76,7 +76,7 @@ Comptes de démonstration (mot de passe = `DEMO_PASSWORD` de votre `.env`) :
 | `medecin` | MEDECIN | |
 | `admin` | ADMIN | |
 
-Important : les bases `telemetry_db` et `workflow_db` existent déjà et sont **vides**. Chaque service crée ses tables lui-même au démarrage (comme A avec `schema.sql`).
+Important : les bases `rassad_db` et `mounassik_db` existent déjà et sont **vides**. Chaque service crée ses tables lui-même au démarrage (comme A avec `schema.sql`).
 
 ---
 
@@ -86,8 +86,8 @@ Important : les bases `telemetry_db` et `workflow_db` existent déjà et sont **
 
 | Fichier | Contenu | Statut |
 |---|---|---|
-| `ehr.wsdl`, `ehr.xsd`, `ehr/examples/*.xml` | Service SOAP 1.1 document/literal, namespace `http://smarthealthcare.tn/ehr`, 4 opérations, 2 SOAP Faults | livré, validé `xmllint` |
-| `portal.openapi.yaml` | 13 routes, en-tête `X-Correlation-Id`, Bearer JWT, erreur commune | livré, validé Spectral (0 erreur) |
+| `diwan.wsdl`, `diwan.xsd`, `diwan/examples/*.xml` | Service SOAP 1.1 document/literal, namespace `http://nabd.tn/diwan`, 4 opérations, 2 SOAP Faults | livré, validé `xmllint` |
+| `dar.openapi.yaml` | 13 routes, en-tête `X-Correlation-Id`, Bearer JWT, erreur commune | livré, validé Spectral (0 erreur) |
 | `conventions.md` | Identifiants, JWT, matrice d'accès, format d'erreur, jeu de données, ports | **rédigé par A, à relire par B** |
 | `seed/patients.json` | 20 patients `PAT-000001` à `PAT-000020` | livré |
 
@@ -95,18 +95,18 @@ Important : les bases `telemetry_db` et `workflow_db` existent déjà et sont **
 
 | Service | Techno | Port | Base | Détails |
 |---|---|---|---|---|
-| `soap-ehr` | Apache CXF 4 (code généré à partir du WSDL), Spring Boot 3.3 | 8081 | `ehr_db` | `/ws/ehr` |
-| `rest-portal` | Spring Boot 3.3, JDBC, springdoc | 8082 | `portal_db` | Swagger UI |
-| `gateway` | Spring Cloud Gateway | 8080 | aucune | `services/gateway/README.md` |
-| `web-client` | React 18, Vite, nginx | 3000 | aucune | pages patient, médecin, admin |
+| `diwan` | Apache CXF 4 (code généré à partir du WSDL), Spring Boot 3.3 | 8081 | `diwan_db` | `/ws/diwan` |
+| `dar` | Spring Boot 3.3, JDBC, springdoc | 8082 | `dar_db` | Swagger UI |
+| `bab` | Spring Cloud Gateway | 8080 | aucune | `services/bab/README.md` |
+| `wajiha` | React 18, Vite, nginx | 3000 | aucune | pages patient, médecin, admin |
 
 ### 3.3 Cas de test intégrés aux données (utiles pour le mode dégradé et la démo)
 
 | Cas | Comportement |
 |---|---|
-| `PAT-000010`, `PAT-000020` | **Droits CNAM expirés** : le SOAP répond par `DroitsExpiresFault` (expirés le 2026-06-30) |
-| `PAT-000099` (inexistant) | `PatientInconnuFault` côté SOAP, 404 côté REST |
-| Acte `XX` (hors nomenclature) | `verifierDroitsCNAM` répond `droitsOuverts=false` (ce n'est pas un fault) |
+| `PAT-000010`, `PAT-000020` | **Droits CNAM expirés** : le SOAP répond par `CouvertureEchueFault` (expirés le 2026-06-30) |
+| `PAT-000099` (inexistant) | `DossierIntrouvableFault` côté SOAP, 404 côté REST |
+| Acte `XX` (hors nomenclature) | `sonderCouverture` répond `droitsOuverts=false` (ce n'est pas un fault) |
 | `PAT-000002`, `PAT-000004` | ont un historique d'actes certifiés, des ordonnances et des prises en charge comparables |
 | Ambulances | `AMB-01`, `AMB-02`, `AMB-03` disponibles ; `AMB-04` hors service ; `AMB-05` en intervention |
 | Créneaux | générés au démarrage pour 14 jours, 3 médecins `DOC-001..003` ; 2 créneaux d'urgence par jour et par médecin (17:00 et 17:30 UTC) |
@@ -119,32 +119,32 @@ Important : les bases `telemetry_db` et `workflow_db` existent déjà et sont **
 
 | Depuis B vers | URL interne |
 |---|---|
-| REST | `http://rest-portal:8082` |
-| SOAP | `http://soap-ehr:8081/ws/ehr` |
+| REST | `http://dar:8082` |
+| SOAP | `http://diwan:8081/ws/diwan` |
 
 ### 4.1 REST : routes utiles à B
 
 | Besoin | Appel | Remarque |
 |---|---|---|
-| Profil d'un patient | `GET /patients/{id}` | 404 si inconnu |
-| **Liste filtrable de patients** | `GET /patients?service=&pathologie=&niveauRisque=` | pour les résolveurs GraphQL (filtres) |
-| Ordonnances (= « traitement ») | `GET /patients/{id}/prescriptions` | |
-| Ambulances | `GET /ambulances` | statut + position |
-| **Envoi d'urgence** | `POST /emergency/dispatch` | idempotent sur `alertId` |
-| Créneaux d'urgence libres (repli) | `GET /slots?doctorId=&date=` puis filtrer `urgence=true` | |
-| Rendez-vous d'urgence manuel (repli) | `POST /appointments` | |
+| Profil d'un patient | `GET /usagers/{id}` | 404 si inconnu |
+| **Liste filtrable de patients** | `GET /usagers?service=&pathologie=&niveauRisque=` | pour les résolveurs GraphQL (filtres) |
+| Ordonnances (= « traitement ») | `GET /usagers/{id}/ordonnances` | |
+| Ambulances | `GET /secours/flotte` | statut + position |
+| **Envoi d'urgence** | `POST /secours/depeche` | idempotent sur `alertId` |
+| Créneaux d'urgence libres (repli) | `GET /horaires?doctorId=&date=` puis filtrer `urgence=true` | |
+| Rendez-vous d'urgence manuel (repli) | `POST /rendezvous` | |
 
 Exemple d'envoi d'urgence :
 
 ```bash
-curl -s -X POST http://localhost:8082/emergency/dispatch \
+curl -s -X POST http://localhost:8082/secours/depeche \
   -H 'Content-Type: application/json' -H 'X-Correlation-Id: demo-1' \
   -d '{"patientId":"PAT-000004","alertId":"7b0f6c6e-3c1d-4a53-9a8e-0e6c1f1d2b44","severity":"CRITIQUE",
        "location":{"latitude":36.8065,"longitude":10.1815,"adresse":"12 rue de Marseille, Tunis"}}'
 # 201 {"dispatchId":"DSP-2026-000001","ambulanceId":"AMB-03","etaMinutes":1}
 ```
 
-Comportement de `/emergency/dispatch` (à connaître pour l'étape 3 du workflow) :
+Comportement de `/secours/depeche` (à connaître pour l'étape 3 du workflow) :
 
 1. **Idempotent** : même `alertId` ⇒ même réponse, aucun nouvel envoi. L'orchestrateur peut réessayer sans risque.
 2. Choisit l'**ambulance disponible la plus proche** (distance à vol d'oiseau, 40 km/h) ; `etaMinutes ≥ 1`. L'ambulance devient `EN_INTERVENTION` puis se libère automatiquement après `ETA + 10 min`.
@@ -154,16 +154,16 @@ Comportement de `/emergency/dispatch` (à connaître pour l'étape 3 du workflow
 
 Format d'erreur REST (toujours) : `{ "code": "...", "message": "...", "correlationId": "..." }`.
 
-> **Mise à jour : le SOAP exige désormais un en-tête WS-Security** (UsernameToken haché, voir `contracts/conventions.md`). Les exemples `curl` directs sur le port 8081 ci-dessous sont refusés sans cet en-tête ; passer par la Gateway (`/api/ehr`, qui l'ajoute) ou utiliser `WsSecurityHeader` de l'orchestrateur.
+> **Mise à jour : le SOAP exige désormais un en-tête WS-Security** (UsernameToken haché, voir `contracts/conventions.md`). Les exemples `curl` directs sur le port 8081 ci-dessous sont refusés sans cet en-tête ; passer par la Gateway (`/api/diwan`, qui l'ajoute) ou utiliser `EnteteWsse` de l'orchestrateur.
 
 ### 4.2 SOAP : appel depuis Java
 
-Le plus simple : **générer le client à partir du même WSDL** avec `cxf-codegen-plugin` (voir `services/soap-ehr/pom.xml`, 15 lignes à copier), ou appeler en XML brut avec `WebClient` et les fichiers `contracts/ehr/examples/*.request.xml` comme modèles.
+Le plus simple : **générer le client à partir du même WSDL** avec `cxf-codegen-plugin` (voir `services/diwan/pom.xml`, 15 lignes à copier), ou appeler en XML brut avec `WebClient` et les fichiers `contracts/diwan/examples/*.request.xml` comme modèles.
 
 ```bash
-curl -s -X POST http://localhost:8081/ws/ehr -H 'Content-Type: text/xml; charset=utf-8' \
-  -H 'SOAPAction: http://smarthealthcare.tn/ehr/verifierDroitsCNAM' \
-  --data-binary @contracts/ehr/examples/verifierDroitsCNAM.request.xml
+curl -s -X POST http://localhost:8081/ws/diwan -H 'Content-Type: text/xml; charset=utf-8' \
+  -H 'SOAPAction: http://nabd.tn/diwan/sonderCouverture' \
+  --data-binary @contracts/diwan/examples/sonderCouverture.request.xml
 ```
 
 Règles d'interprétation (**importantes pour le mode dégradé**) :
@@ -172,8 +172,8 @@ Règles d'interprétation (**importantes pour le mode dégradé**) :
 |---|---|---|
 | HTTP 200, `droitsOuverts=true` | succès | étape 2 réussie |
 | HTTP 200, `droitsOuverts=false` | résultat métier | étape 2 réussie, noter « acte non pris en charge » |
-| HTTP 500 + Fault `DroitsExpiresFault` | **résultat métier**, pas une panne | **continuer** : l'assurance ne bloque jamais les secours ; marquer « droits à régulariser » |
-| HTTP 500 + Fault `PatientInconnuFault` | résultat métier | continuer, marquer « patient inconnu de l'assurance » |
+| HTTP 500 + Fault `CouvertureEchueFault` | **résultat métier**, pas une panne | **continuer** : l'assurance ne bloque jamais les secours ; marquer « droits à régulariser » |
+| HTTP 500 + Fault `DossierIntrouvableFault` | résultat métier | continuer, marquer « patient inconnu de l'assurance » |
 | Timeout, connexion refusée, 502/503/504, circuit ouvert | **panne** | **mode dégradé** : continuer, planifier la vérification après coup |
 
 Ne confondez donc pas « SOAP Fault » et « SOAP en panne ».
@@ -184,13 +184,13 @@ La Gateway route déjà vers B (rien à configurer côté A) :
 
 | Chemin public | Cible interne | Rôles |
 |---|---|---|
-| `/api/dashboard/graphql` (HTTP) | `graphql-dashboard:8083/graphql` | MEDECIN, ADMIN |
-| `/api/dashboard/graphql` (WebSocket, abonnements) | `graphql-dashboard:8083/graphql` | MEDECIN, ADMIN |
-| `/api/orchestrator/**` | `orchestrator:8085/**` | MEDECIN, ADMIN |
+| `/api/basira/graphql` (HTTP) | `basira:8083/graphql` | MEDECIN, ADMIN |
+| `/api/basira/graphql` (WebSocket, abonnements) | `basira:8083/graphql` | MEDECIN, ADMIN |
+| `/api/mounassik/**` | `mounassik:8085/**` | MEDECIN, ADMIN |
 
 Exigences sur vos services :
 
-- Noms Docker **exactement** `graphql-dashboard`, `orchestrator`, `grpc-telemetry`, `ai-triage`, et ports du plan.
+- Noms Docker **exactement** `basira`, `mounassik`, `rassad`, `fatin`, et ports du plan.
 - GraphQL sur le chemin `/graphql`, abonnements en **WebSocket sur le même chemin** (protocole `graphql-transport-ws`, celui de Spring for GraphQL et du paquet `graphql-ws`).
 - Flux d'étapes de l'orchestrateur en **SSE** (`text/event-stream`), sans mise en tampon.
 - `GET /actuator/health` sur chaque service (utile pour `docker compose` et le diagnostic).
@@ -203,24 +203,24 @@ Exigences sur vos services :
 
 Fin de S1 : « contrats validés à deux, stubs lancés ». Voici des propositions prêtes à adapter. Créez les fichiers dans `contracts/`, ouvrez une branche `feat/contrats-b`, et faites relire par A.
 
-### 5.1 `contracts/telemetry.proto` (proposition)
+### 5.1 `contracts/rassad.proto` (proposition)
 
 ```proto
 syntax = "proto3";
-package smarthealthcare.telemetry.v1;
+package nabd.rassad.v1;
 option java_multiple_files = true;
-option java_package = "tn.smarthealthcare.telemetry.grpc";
+option java_package = "tn.nabd.rassad.grpc";
 import "google/protobuf/timestamp.proto";
 
-service Telemetry {
+service Rassad {
   // Le capteur (simulateur) envoie un flux de mesures ; le serveur répond à la fin du flux.
-  rpc StreamVitals(stream VitalSample) returns (StreamSummary);
+  rpc DeverserConstantes(stream VitalSample) returns (StreamSummary);
   // Les abonnés (orchestrateur, GraphQL) reçoivent les alertes au fil de l'eau.
-  rpc SubscribeAlerts(SubscribeRequest) returns (stream Alert);
+  rpc SuivreSignaux(SubscribeRequest) returns (stream Alert);
   // Lectures ponctuelles pour GraphQL et l'orchestrateur.
-  rpc GetLatestVitals(PatientRef) returns (VitalSample);
-  rpc ListVitals(ListVitalsRequest) returns (VitalList);
-  rpc ListAlerts(ListAlertsRequest) returns (AlertList);
+  rpc DerniereConstante(PatientRef) returns (VitalSample);
+  rpc HistoriqueConstantes(ListVitalsRequest) returns (VitalList);
+  rpc ListerSignaux(ListAlertsRequest) returns (AlertList);
 }
 
 enum Consciousness { CONSCIOUSNESS_UNSPECIFIED = 0; ALERT = 1; CONFUSION = 2; VOICE = 3; PAIN = 4; UNRESPONSIVE = 5; }
@@ -261,9 +261,9 @@ message Alert {
 }
 ```
 
-Rappel du plan : `telemetry.proto` reste **interne à B** (simulateur, orchestrateur, GraphQL). Le navigateur et la Gateway ne parlent jamais gRPC.
+Rappel du plan : `rassad.proto` reste **interne à B** (simulateur, orchestrateur, GraphQL). Le navigateur et la Gateway ne parlent jamais gRPC.
 
-### 5.2 `contracts/dashboard.graphql` (proposition)
+### 5.2 `contracts/basira.graphql` (proposition)
 
 ```graphql
 enum RiskLevel { FAIBLE MOYEN ELEVE }
@@ -279,7 +279,7 @@ type Query {
 }
 
 type Subscription {
-  alertCreated(minSeverity: Severity = ELEVEE): Alert!
+  signalEmis(minSeverity: Severity = ELEVEE): Alert!
 }
 
 type Patient {
@@ -293,10 +293,10 @@ type Patient {
   niveauRisque: RiskLevel
   numeroAssure: String
   tauxRemboursement: Int
-  latestVital: Vital            # gRPC GetLatestVitals
-  vitals(limit: Int = 20): [Vital!]!   # gRPC ListVitals
-  alerts(status: AlertStatus): [Alert!]!  # gRPC ListAlerts
-  treatment: Treatment          # REST /patients/{id}/prescriptions
+  derniereConstante: Vital            # gRPC DerniereConstante
+  vitals(limit: Int = 20): [Vital!]!   # gRPC HistoriqueConstantes
+  alerts(status: AlertStatus): [Alert!]!  # gRPC ListerSignaux
+  treatment: Treatment          # REST /usagers/{id}/ordonnances
 }
 
 type Vital {
@@ -328,17 +328,17 @@ type Prescription { id: ID!, doctorId: String, date: String, medicaments: [Medic
 type Medicament { nom: String!, posologie: String!, dureeJours: Int }
 ```
 
-Ce que le client web de A attend de ce contrat : **une seule requête** pour la fiche patient (`patient(id)` avec `latestVital`, `alerts`, `treatment`), la requête `patients(filtre)` pour la liste, et la subscription `alertCreated` pour le flux en direct.
+Ce que le client web de A attend de ce contrat : **une seule requête** pour la fiche patient (`fiche(id)` avec `derniereConstante`, `alerts`, `treatment`), la requête `cohorte(filtre)` pour la liste, et la subscription `signalEmis` pour le flux en direct.
 
-### 5.3 `contracts/workflow-api.md` (proposition)
+### 5.3 `contracts/mounassik-api.md` (proposition)
 
 | Route | Rôle | Réponse |
 |---|---|---|
-| `GET /workflows?status=&patientId=&limit=` | liste des interventions | tableau de `Workflow` |
-| `GET /workflows/{id}` | détail | `Workflow` |
-| `GET /workflows/{id}/events` | **SSE** : un événement à chaque changement d'étape | `text/event-stream` |
-| `GET /workflows/events` | SSE de toutes les interventions (page admin) | `text/event-stream` |
-| `POST /workflows` (facultatif) | déclenchement manuel pour les tests | `202` |
+| `GET /interventions?status=&patientId=&limit=` | liste des interventions | tableau de `Workflow` |
+| `GET /interventions/{id}` | détail | `Workflow` |
+| `GET /interventions/{id}/events` | **SSE** : un événement à chaque changement d'étape | `text/event-stream` |
+| `GET /interventions/events` | SSE de toutes les interventions (page admin) | `text/event-stream` |
+| `POST /interventions` (facultatif) | déclenchement manuel pour les tests | `202` |
 
 ```json
 {
@@ -350,15 +350,15 @@ Ce que le client web de A attend de ce contrat : **une seule requête** pour la 
   "startedAt": "2026-11-25T09:00:00Z",
   "endedAt":   "2026-11-25T09:00:04Z",
   "steps": [
-    { "name": "ALERTE",       "status": "SUCCEEDED", "attempts": 1, "detail": "NEWS2 = 8" },
-    { "name": "DROITS",       "status": "DEGRADED",  "attempts": 3, "detail": "SOAP indisponible : vérification différée" },
-    { "name": "PRISE_EN_CHARGE", "status": "SUCCEEDED", "attempts": 1, "detail": "AMB-03, ETA 7 min" },
-    { "name": "FICHE",        "status": "SUCCEEDED", "attempts": 1, "detail": "fiche envoyée au médecin" }
+    { "name": "SIGNAL",       "status": "SUCCEEDED", "attempts": 1, "detail": "NEWS2 = 8" },
+    { "name": "COUVERTURE",       "status": "DEGRADED",  "attempts": 3, "detail": "SOAP indisponible : vérification différée" },
+    { "name": "SECOURS", "status": "SUCCEEDED", "attempts": 1, "detail": "AMB-03, ETA 7 min" },
+    { "name": "DOSSIER_MEDECIN",        "status": "SUCCEEDED", "attempts": 1, "detail": "fiche envoyée au médecin" }
   ]
 }
 ```
 
-Statuts d'étape : `PENDING`, `RUNNING`, `SUCCEEDED`, `DEGRADED` (repli utilisé), `FAILED`. Erreurs au format commun `{code, message, correlationId}`. La page admin de A lira `GET /workflows` et s'abonnera au SSE.
+Statuts d'étape : `PENDING`, `RUNNING`, `SUCCEEDED`, `DEGRADED` (repli utilisé), `FAILED`. Erreurs au format commun `{code, message, correlationId}`. La page admin de A lira `GET /interventions` et s'abonnera au SSE.
 
 ### 5.4 Relire `conventions.md`
 
@@ -366,16 +366,16 @@ A l'a rédigé à partir du plan. Vérifiez surtout : la matrice d'accès (secti
 
 ---
 
-## 6. Service gRPC de télémétrie (port 9090, base `telemetry_db`)
+## 6. Service gRPC de télémétrie (port 9090, base `rassad_db`)
 
 **Techno proposée** : Spring Boot + grpc-java (starter `net.devh:grpc-server-spring-boot-starter` ou serveur grpc-java simple). Le port 9090 est du gRPC en clair (HTTP/2 sans TLS) à l'intérieur du réseau Docker.
 
 ### 6.1 Tâches
 
-1. **`StreamVitals`** (flux client → serveur) : pour chaque mesure reçue, valider (valeurs plausibles, `patient_id` au format `PAT-000123`), calculer le score, enregistrer, évaluer les alertes. Réponse finale `StreamSummary`.
-2. **`SubscribeAlerts`** (flux serveur → abonnés) : garder la liste des abonnés (filtre par patient et par gravité minimale) et leur pousser chaque nouvelle alerte. Prévoir la déconnexion propre d'un abonné.
+1. **`DeverserConstantes`** (flux client → serveur) : pour chaque mesure reçue, valider (valeurs plausibles, `patient_id` au format `PAT-000123`), calculer le score, enregistrer, évaluer les alertes. Réponse finale `StreamSummary`.
+2. **`SuivreSignaux`** (flux serveur → abonnés) : garder la liste des abonnés (filtre par patient et par gravité minimale) et leur pousser chaque nouvelle alerte. Prévoir la déconnexion propre d'un abonné.
 3. **Seuils critiques et score NEWS2 calculés à la volée** (section 6.2).
-4. **Stockage des dernières constantes par patient** : table `vital_sample` + une vue/colonne « dernière mesure » pour `GetLatestVitals`.
+4. **Stockage des dernières constantes par patient** : table `vital_sample` + une vue/colonne « dernière mesure » pour `DerniereConstante`.
 5. **Tendance** : repérer une dégradation progressive (section 6.3).
 6. **Dédoublonnage** : tant qu'une alerte est `OPEN` pour un patient, ne pas en créer une autre de même niveau ; en créer une nouvelle seulement si le niveau monte. Identifiant d'alerte = **UUID** (convention du projet).
 7. Propager `X-Correlation-Id` : les métadonnées gRPC `x-correlation-id` entrent dans le MDC des logs.
@@ -414,7 +414,7 @@ Une alerte `CRITIQUE` (ou « seuil dépassé ») est ce qui **déclenche le work
 
 Garder pour chaque patient les N dernières mesures (par ex. 10). Si le score NEWS2 a **augmenté d'au moins 2 points** sur les 5 dernières mesures **sans** avoir atteint le seuil critique, créer une alerte `MOYENNE` avec `trend_worsening = true` et un `reason` du type « dégradation progressive : NEWS2 3 → 6 en 4 min ». C'est ce qui rend le scénario « détresse respiratoire » démontrable.
 
-### 6.4 Tables suggérées (`telemetry_db`)
+### 6.4 Tables suggérées (`rassad_db`)
 
 ```sql
 CREATE TABLE vital_sample (id BIGSERIAL PRIMARY KEY, patient_id VARCHAR(20) NOT NULL, measured_at TIMESTAMPTZ NOT NULL,
@@ -427,20 +427,20 @@ CREATE TABLE alert (id UUID PRIMARY KEY, patient_id VARCHAR(20) NOT NULL, raised
 
 ### 6.5 Critères de réussite
 
-- Le simulateur envoie le scénario « crise cardiaque » : une alerte `CRITIQUE` apparaît en moins de 2 secondes chez un abonné `SubscribeAlerts`.
+- Le simulateur envoie le scénario « crise cardiaque » : une alerte `CRITIQUE` apparaît en moins de 2 secondes chez un abonné `SuivreSignaux`.
 - Deux mesures critiques consécutives ne produisent **qu'une** alerte.
-- `GetLatestVitals` renvoie la dernière mesure ; tests unitaires du score au vert.
+- `DerniereConstante` renvoie la dernière mesure ; tests unitaires du score au vert.
 - Logs avec `correlationId`.
 
 ---
 
-## 7. Simulateur de capteurs (`tools/sensor-simulator`, Python)
+## 7. Simulateur de capteurs (`tools/hassas`, Python)
 
 **Rôle** : générer des mesures réalistes, en parallèle pour plusieurs patients, et les envoyer au service gRPC.
 
 ### 7.1 Tâches
 
-1. Générer les stubs Python à partir de `contracts/telemetry.proto` (`grpcio-tools`).
+1. Générer les stubs Python à partir de `contracts/rassad.proto` (`grpcio-tools`).
 2. Lire les patients dans `contracts/seed/patients.json` (**mêmes 20 identifiants** que partout).
 3. Scénarios sélectionnables par patient (`--scenario patient:scenario`) :
 
@@ -454,7 +454,7 @@ CREATE TABLE alert (id UUID PRIMARY KEY, patient_id VARCHAR(20) NOT NULL, raised
 4. Options : `--patients PAT-000004,PAT-000002`, `--speed 10` (accélération du temps), `--interval 1.0` (secondes entre deux mesures), `--duration 120`, `--seed 42` (reproductible), `--host localhost:9090`.
 5. Plusieurs patients en parallèle (threads ou `asyncio`), avec du bruit aléatoire autour de la trajectoire.
 6. **README de démo** : commandes exactes pour lancer chaque scénario.
-7. Dockerfile facultatif (`python:3.11-slim`) et service `sensor-simulator` en profil docker compose `demo`.
+7. Dockerfile facultatif (`python:3.11-slim`) et service `hassas` en profil docker compose `demo`.
 
 ### 7.2 Critères de réussite
 
@@ -462,20 +462,20 @@ Le scénario `crise_cardiaque` pour `PAT-000004` déclenche toujours la même s�
 
 ---
 
-## 8. Service GraphQL (port 8083, `graphql-dashboard`)
+## 8. Service GraphQL (port 8083, `basira`)
 
-**Techno proposée** : Spring for GraphQL, client REST (`WebClient`) vers `rest-portal`, client gRPC vers `grpc-telemetry`. Aucune base : agrégation à la demande.
+**Techno proposée** : Spring for GraphQL, client REST (`WebClient`) vers `dar`, client gRPC vers `rassad`. Aucune base : agrégation à la demande.
 
 ### 8.1 Tâches
 
-1. Implémenter `dashboard.graphql` (section 5.2). Interface **GraphiQL** activée (`spring.graphql.graphiql.enabled=true`).
+1. Implémenter `basira.graphql` (section 5.2). Interface **GraphiQL** activée (`spring.graphql.graphiql.enabled=true`).
 2. **Résolveurs** :
-   - `patients(filtre)` → `GET http://rest-portal:8082/patients?service=&pathologie=&niveauRisque=` ;
-   - `patient(id)` → `GET /patients/{id}` ;
-   - `Patient.treatment` → `GET /patients/{id}/prescriptions` ;
-   - `Patient.latestVital`, `Patient.vitals`, `Patient.alerts`, `alerts` → appels gRPC (`GetLatestVitals`, `ListVitals`, `ListAlerts`).
+   - `cohorte(filtre)` → `GET http://dar:8082/usagers?service=&pathologie=&niveauRisque=` ;
+   - `fiche(id)` → `GET /usagers/{id}` ;
+   - `Patient.treatment` → `GET /usagers/{id}/ordonnances` ;
+   - `Patient.derniereConstante`, `Patient.vitals`, `Patient.alerts`, `alerts` → appels gRPC (`DerniereConstante`, `HistoriqueConstantes`, `ListerSignaux`).
 3. **Éviter le problème N+1** : sur `patients(...)`, charger les constantes et alertes en lot (`@BatchMapping` ou `DataLoader`).
-4. **Subscription `alertCreated`** : s'abonner à `SubscribeAlerts` (gRPC) et republier chaque alerte via un `Flux`/`Sinks.Many` (multicast). Filtrer par `minSeverity`.
+4. **Subscription `signalEmis`** : s'abonner à `SuivreSignaux` (gRPC) et republier chaque alerte via un `Flux`/`Sinks.Many` (multicast). Filtrer par `minSeverity`.
 5. Propager `X-Correlation-Id` vers REST et gRPC (intercepteur `WebClient` et métadonnées gRPC).
 6. **Résilience** : si le REST ou le gRPC est en panne, renvoyer des **erreurs GraphQL partielles** (`errors[]` + données disponibles) plutôt qu'un échec global. C'est ce qui sera coupé pendant le test de la démo.
 7. Écrire quelques tests de requêtes avec un `HttpGraphQlTester`.
@@ -485,13 +485,13 @@ Le scénario `crise_cardiaque` pour `PAT-000004` déclenche toujours la même s�
 - Une requête unique ramène profil, constantes, alertes et traitement d'un patient (voir exemple ci-dessous).
 - Les filtres `service`, `pathologie`, `niveauRisque` se combinent.
 - Avec le REST arrêté, la requête renvoie quand même les constantes et alertes, avec une erreur ciblée sur `treatment`.
-- Via la Gateway (`http://localhost:8080/api/dashboard/graphql`, jeton `medecin`), la requête et la subscription fonctionnent.
+- Via la Gateway (`http://localhost:8080/api/basira/graphql`, jeton `medecin`), la requête et la subscription fonctionnent.
 
 ```graphql
 query Fiche($id: ID!) {
   patient(id: $id) {
     nom prenom service pathologie niveauRisque
-    latestVital { measuredAt heartRate spo2 respRate systolicBp }
+    derniereConstante { measuredAt heartRate spo2 respRate systolicBp }
     alerts(status: OPEN) { id severity news2Score reason }
     treatment { ordonnances { id date medicaments { nom posologie } } }
   }
@@ -500,32 +500,32 @@ query Fiche($id: ID!) {
 
 ---
 
-## 9. Orchestrateur des urgences (port 8085, base `workflow_db`)
+## 9. Orchestrateur des urgences (port 8085, base `mounassik_db`)
 
 **Techno proposée** : Spring Boot + Resilience4j (retry, circuit breaker, timeout). C'est le **seul composant qui appelle les quatre services**.
 
 ### 9.1 Le workflow (schéma page 8 du plan)
 
-Déclenchement : une alerte arrive par `SubscribeAlerts` avec une gravité `CRITIQUE` (ou un « seuil dépassé »).
+Déclenchement : une alerte arrive par `SuivreSignaux` avec une gravité `CRITIQUE` (ou un « seuil dépassé »).
 
 | # | Étape | Appels | **Repli** si problème |
 |---|---|---|---|
-| 1 | **Alerte gRPC** : score NEWS2 critique ou seuil dépassé | abonnement `SubscribeAlerts` | **Idempotence** : si une intervention existe déjà pour cet `alertId`, on ne relance pas le workflow |
-| 2 | **Droits, dossier** | SOAP `verifierDroitsCNAM`, `consulterHistorique` | **Mode dégradé** : SOAP indisponible ⇒ on continue, droits vérifiés après coup |
-| 3 | **Prise en charge** | REST `POST /emergency/dispatch` (ambulance, sinon créneau d'urgence) | **3 essais**, puis créneau d'urgence **et alerte admin** |
+| 1 | **Alerte gRPC** : score NEWS2 critique ou seuil dépassé | abonnement `SuivreSignaux` | **Idempotence** : si une intervention existe déjà pour cet `alertId`, on ne relance pas le workflow |
+| 2 | **Droits, dossier** | SOAP `sonderCouverture`, `retracerParcours` | **Mode dégradé** : SOAP indisponible ⇒ on continue, droits vérifiés après coup |
+| 3 | **Prise en charge** | REST `POST /secours/depeche` (ambulance, sinon créneau d'urgence) | **3 essais**, puis créneau d'urgence **et alerte admin** |
 | 4 | **Fiche enrichie** | GraphQL (+ résumé IA) poussée au médecin | **Fiche différée** : GraphQL en panne ⇒ fiche mise en file et **rejouée** |
 
-Règle de fond : **l'assurance ne bloque jamais l'envoi des secours**. Chaque étape écrit son statut dans `workflow_db` **et** le publie en SSE (ce qui alimente la page admin des interventions de A).
+Règle de fond : **l'assurance ne bloque jamais l'envoi des secours**. Chaque étape écrit son statut dans `mounassik_db` **et** le publie en SSE (ce qui alimente la page admin des interventions de A).
 
 ### 9.2 Tâches
 
 1. **Machine à états** persistée : table `workflow` (une ligne par intervention, **clé unique sur `alert_id`** ⇒ idempotence réelle, y compris après redémarrage) et table `workflow_step` (étape, statut, tentatives, détail, horodatages).
 2. **Un `X-Correlation-Id` par intervention**, propagé à tous les appels sortants et enregistré dans `workflow.correlation_id` (c'est le fil d'Ariane de la démo).
 3. **Étape 2** : appel SOAP avec timeout court (2 s) + circuit breaker. Interprétation des réponses : voir le tableau de la section 4.2 (Fault métier ≠ panne). En cas de panne : statut `DEGRADED`, tâche planifiée qui **rejoue** la vérification (`@Scheduled`) et complète le dossier quand le SOAP revient.
-4. **Étape 3** : `POST /emergency/dispatch` avec le même `alertId` à chaque essai (idempotent). Après 3 échecs : réserver un créneau d'urgence (`GET /slots` filtré sur `urgence=true`, puis `POST /appointments`), puis **créer une alerte admin** (champ dans `workflow` + événement SSE `ADMIN_ALERT`). Si REST est complètement arrêté, le repli est impossible : statut `FAILED` + alerte admin.
-5. **Étape 4** : appel GraphQL (`patient(id)`) pour assembler la fiche, + `POST http://ai-triage:8086/triage` (résumé IA, facultatif : texte de repli si le service IA est indisponible). Si GraphQL est en panne : **mettre la fiche en file** (table `pending_dossier`) et la rejouer périodiquement.
-6. **Saga et compensation** : définir ce qui s'annule si une étape échoue après une étape réussie. Compensations possibles aujourd'hui : annuler le rendez-vous d'urgence (`DELETE /appointments/{id}`). A **ne propose pas encore** d'annulation d'envoi d'ambulance (elle se libère automatiquement après `ETA + 10 min`) : si vous en avez besoin, demandez `DELETE /emergency/dispatch/{id}` à A (une demi-heure de travail).
-7. **API** : `GET /workflows`, `GET /workflows/{id}`, SSE (section 5.3).
+4. **Étape 3** : `POST /secours/depeche` avec le même `alertId` à chaque essai (idempotent). Après 3 échecs : réserver un créneau d'urgence (`GET /horaires` filtré sur `urgence=true`, puis `POST /rendezvous`), puis **créer une alerte admin** (champ dans `workflow` + événement SSE `ALERTE_ADMIN`). Si REST est complètement arrêté, le repli est impossible : statut `FAILED` + alerte admin.
+5. **Étape 4** : appel GraphQL (`fiche(id)`) pour assembler la fiche, + `POST http://fatin:8086/triage` (résumé IA, facultatif : texte de repli si le service IA est indisponible). Si GraphQL est en panne : **mettre la fiche en file** (table `pending_dossier`) et la rejouer périodiquement.
+6. **Saga et compensation** : définir ce qui s'annule si une étape échoue après une étape réussie. Compensations possibles aujourd'hui : annuler le rendez-vous d'urgence (`DELETE /rendezvous/{id}`). A **ne propose pas encore** d'annulation d'envoi d'ambulance (elle se libère automatiquement après `ETA + 10 min`) : si vous en avez besoin, demandez `DELETE /secours/depeche/{id}` à A (une demi-heure de travail).
+7. **API** : `GET /interventions`, `GET /interventions/{id}`, SSE (section 5.3).
 8. **Journal d'exécution** de chaque intervention (une ligne par étape et par tentative).
 9. Logs avec `correlationId` et `alertId`.
 
@@ -535,9 +535,9 @@ Un script (par ex. `tools/chaos-demo.sh`) qui, **pendant qu'une alerte est en co
 
 | Service coupé | Résultat attendu |
 |---|---|
-| `soap-ehr` | workflow `DEGRADED`, étape 2 en mode dégradé, étapes 3 et 4 réussies ; vérification rejouée au retour du SOAP |
-| `rest-portal` | 3 essais, repli, alerte admin, statut final visible dans la page admin |
-| `graphql-dashboard` | fiche différée, puis rejouée au redémarrage |
+| `diwan` | workflow `DEGRADED`, étape 2 en mode dégradé, étapes 3 et 4 réussies ; vérification rejouée au retour du SOAP |
+| `dar` | 3 essais, repli, alerte admin, statut final visible dans la page admin |
+| `basira` | fiche différée, puis rejouée au redémarrage |
 
 ### 9.4 Critères de réussite
 
@@ -547,7 +547,7 @@ Un script (par ex. `tools/chaos-demo.sh`) qui, **pendant qu'une alerte est en co
 
 ---
 
-## 10. Service IA de triage (port 8086, `ai-triage`)
+## 10. Service IA de triage (port 8086, `fatin`)
 
 **Techno proposée** : Python, FastAPI. Aucune base.
 
@@ -566,24 +566,24 @@ Critère : l'orchestrateur obtient toujours un résumé en moins de 6 s, avec ou
 Les services de A sont déjà dedans. Ajoutez les vôtres **dans le même fichier** (un `docker compose up` doit tout démarrer). Un gabarit est en commentaire à la fin du fichier. Points d'attention :
 
 ```yaml
-  grpc-telemetry:
-    build: { context: ., dockerfile: services/grpc-telemetry/Dockerfile }
+  rassad:
+    build: { context: ., dockerfile: services/rassad/Dockerfile }
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/telemetry_db
+      DB_URL: jdbc:postgresql://postgres:5432/rassad_db
       DB_USER: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
     ports: ["9090:9090"]
     depends_on: { postgres: { condition: service_healthy } }
 ```
 
-- Les bases `telemetry_db` et `workflow_db` existent déjà.
-- Copier le principe des Dockerfile de A (`services/rest-portal/Dockerfile`) : build Maven en plusieurs étapes avec cache (`--mount=type=cache,target=/root/.m2`), image finale `eclipse-temurin:17-jre`.
+- Les bases `rassad_db` et `mounassik_db` existent déjà.
+- Copier le principe des Dockerfile de A (`services/dar/Dockerfile`) : build Maven en plusieurs étapes avec cache (`--mount=type=cache,target=/root/.m2`), image finale `eclipse-temurin:17-jre`.
 - Ne mettez pas de mot de passe en dur : tout passe par `.env`.
 - Ne publiez pas de nouveau port inutile ; ceux du plan suffisent.
 
-**Stubs à retirer.** `docker-compose.yml` contient deux entrées `graphql-dashboard` et `orchestrator` avec `profiles: ["stubs"]` : ce sont les stubs de A (`tools/b-stubs`). Quand vos vrais services sont prêts, **supprimez ces deux entrées** et ajoutez les vôtres sous les mêmes noms : la Gateway et le client web n'ont rien à changer. Les stubs restent utiles pour comparer le comportement attendu (alertes simulées toutes les 30 s, interventions toutes les 45 s dont une en mode dégradé).
+**Stubs à retirer.** `docker-compose.yml` contient deux entrées `basira` et `mounassik` avec `profiles: ["stubs"]` : ce sont les stubs de A (`tools/b-stubs`). Quand vos vrais services sont prêts, **supprimez ces deux entrées** et ajoutez les vôtres sous les mêmes noms : la Gateway et le client web n'ont rien à changer. Les stubs restent utiles pour comparer le comportement attendu (alertes simulées toutes les 30 s, interventions toutes les 45 s dont une en mode dégradé).
 
-**Observabilité.** `docker compose --profile observability up -d` démarre Prometheus (<http://localhost:9091>) et Grafana (<http://localhost:3001>, compte `admin`, mot de passe `GRAFANA_PASSWORD` du `.env`). Le tableau « Smart Healthcare - services » est chargé automatiquement. Pour que vos services y apparaissent :
+**Observabilité.** `docker compose --profile observability up -d` démarre Prometheus (<http://localhost:9091>) et Grafana (<http://localhost:3001>, compte `admin`, mot de passe `GRAFANA_PASSWORD` du `.env`). Le tableau « Nabd - services » est chargé automatiquement. Pour que vos services y apparaissent :
 
 1. exposez `/actuator/prometheus` (Spring : dépendances `spring-boot-starter-actuator` et `micrometer-registry-prometheus`, `management.endpoints.web.exposure.include=health,prometheus`, étiquette `management.metrics.tags.application=<nom du service>` et `management.metrics.distribution.percentiles-histogram.http.server.requests=true` pour la latence p95) ; pour Python, exposez `/metrics` (bibliothèque `prometheus-client`) ;
 2. ajoutez une entrée `job_name` dans `infra/prometheus/prometheus.yml` (un exemple par service de A y est déjà).
@@ -598,10 +598,10 @@ Les métriques personnalisées de B (alertes créées, score NEWS2, durée de ch
 
 | Page du client web (A) | Bloquée par | Quand c'est livré, A fait |
 |---|---|---|
-| Fiche patient enrichie (constantes, alertes, traitement) | `dashboard.graphql` + service GraphQL | remplace le bandeau « en attente » par **une requête GraphQL** |
-| Liste de patients filtrable | rien (utilise aujourd'hui `GET /patients` du REST) | peut basculer sur `patients(filtre)` si vous le souhaitez |
-| Flux d'alertes en direct (médecin) | subscription `alertCreated` | branchement WebSocket avec `?access_token=` |
-| Interventions (admin) | `workflow-api.md` + SSE | tableau + suivi des 4 étapes en direct |
+| Fiche patient enrichie (constantes, alertes, traitement) | `basira.graphql` + service GraphQL | remplace le bandeau « en attente » par **une requête GraphQL** |
+| Liste de patients filtrable | rien (utilise aujourd'hui `GET /usagers` du REST) | peut basculer sur `cohorte(filtre)` si vous le souhaitez |
+| Flux d'alertes en direct (médecin) | subscription `signalEmis` | branchement WebSocket avec `?access_token=` |
+| Interventions (admin) | `mounassik-api.md` + SSE | tableau + suivi des 4 étapes en direct |
 | Carte d'ambulance (bonus) | position et ETA dans l'intervention | affichage sur carte |
 
 Autrement dit : **dès que les trois contrats sont validés (fin S1) et que vos services répondent, A branche les pages en une demi-journée**. En attendant, B peut tester ses services avec GraphiQL, `grpcurl` et `curl` sans le client web.
@@ -617,13 +617,13 @@ Toute modification d'un contrat doit être relue par l'autre personne. Voici ce 
 | # | Sujet | Détail | Décision à prendre |
 |---|---|---|---|
 | 1 | `conventions.md` | était vide ; A l'a rédigé | B relit et corrige |
-| 2 | Contrat REST : ajout `GET /patients` (filtres `service`, `pathologie`, `niveauRisque`) | indispensable aux filtres du GraphQL | accepter |
-| 3 | Contrat REST : ajout `GET /appointments?patientId=` | indispensable à « mes rendez-vous » | accepter |
-| 4 | `/emergency/dispatch` **idempotent** sur `alertId` | demandé par le schéma (reprises) | accepter |
+| 2 | Contrat REST : ajout `GET /usagers` (filtres `service`, `pathologie`, `niveauRisque`) | indispensable aux filtres du GraphQL | accepter |
+| 3 | Contrat REST : ajout `GET /rendezvous?patientId=` | indispensable à « mes rendez-vous » | accepter |
+| 4 | `/secours/depeche` **idempotent** sur `alertId` | demandé par le schéma (reprises) | accepter |
 | 5 | Identifiants de créneaux `SLOT-AAAAMMJJ-HHMM-DOC-001` | le médecin fait partie de l'identifiant | accepter |
 | 6 | Vocabulaire de gravité : `FAIBLE`, `MOYENNE`, `ELEVEE`, `CRITIQUE` | différent du niveau de risque patient (`FAIBLE`, `MOYEN`, `ELEVE`) | confirmer ; **ne pas mélanger les deux** |
-| 7 | Annulation d'une ambulance | pas d'endpoint ; libération automatique à `ETA + 10 min` | demander `DELETE /emergency/dispatch/{id}` si la saga en a besoin |
-| 8 | Faults SOAP | le code SOAP envoyé par CXF est `Server` (les exemples du contrat disent `Client`) ; le nom du détail (`PatientInconnuFault`, `DroitsExpiresFault`) est le critère fiable | tester sur le nom du détail, pas sur `faultcode` |
+| 7 | Annulation d'une ambulance | pas d'endpoint ; libération automatique à `ETA + 10 min` | demander `DELETE /secours/depeche/{id}` si la saga en a besoin |
+| 8 | Faults SOAP | le code SOAP envoyé par CXF est `Server` (les exemples du contrat disent `Client`) ; le nom du détail (`DossierIntrouvableFault`, `CouvertureEchueFault`) est le critère fiable | tester sur le nom du détail, pas sur `faultcode` |
 | 9 | Sécurité des services internes | pas de JWT entre services (réseau Docker) ; seule la Gateway authentifie | accepter pour le projet |
 | 10 | Page « ambulances et créneaux » | le plan la place dans les pages patient, A l'a mise côté **admin** (c'est de la gestion) | confirmer |
 
@@ -633,7 +633,7 @@ Toute modification d'un contrat doit être relue par l'autre personne. Voici ce 
 
 | Semaine | B | Synchro avec A |
 |---|---|---|
-| **S1** | `telemetry.proto`, `dashboard.graphql`, `workflow-api.md`, relecture de `conventions.md` ; squelette du simulateur ; Dockerfiles vides des services | **Contrats validés à deux** (fin S1) |
+| **S1** | `rassad.proto`, `basira.graphql`, `mounassik-api.md`, relecture de `conventions.md` ; squelette du simulateur ; Dockerfiles vides des services | **Contrats validés à deux** (fin S1) |
 | **S2** | gRPC : flux, seuils, NEWS2 (+ tests unitaires) ; simulateur avec les 4 scénarios | Tout tourne dans `docker compose` |
 | **S3** | GraphQL : requêtes, filtres, résolveurs vers le **vrai** REST ; subscription ; début de l'orchestrateur | Le GraphQL lit le vrai REST |
 | **S4** | Orchestrateur : workflow nominal de bout en bout (alerte → droits → ambulance → fiche) | **Premier workflow de bout en bout** ; A branche ses pages |
@@ -644,14 +644,14 @@ Scénario de démo cible (5 minutes) : *alerte cardiaque d'un patient à domicil
 
 ### Règles Git (rappel)
 
-- Une branche par fonctionnalité : `feat/grpc-telemetry`, `feat/simulateur`, `feat/graphql`, `feat/orchestrateur`, `feat/ia-triage`.
+- Une branche par fonctionnalité : `feat/rassad`, `feat/simulateur`, `feat/graphql`, `feat/orchestrateur`, `feat/ia-triage`.
 - Messages de commit en français, format `type: description` (`feat:`, `fix:`, `docs:`, `test:`).
 - Tout changement dans `contracts/` est relu par A avant fusion.
 - Ne jamais commiter `.env`, des clés d'API, `node_modules/`, `target/`.
 
 ### Liste de vérification finale de B
 
-- [ ] `telemetry.proto`, `dashboard.graphql`, `workflow-api.md` validés par A et fusionnés
+- [ ] `rassad.proto`, `basira.graphql`, `mounassik-api.md` validés par A et fusionnés
 - [ ] gRPC : NEWS2 testé, alertes dédoublonnées, abonnement fonctionnel
 - [ ] Simulateur : 4 scénarios reproductibles, README de démo
 - [ ] GraphQL : fiche en une requête, filtres, subscription, erreurs partielles
@@ -672,16 +672,16 @@ curl -s -X POST http://localhost:8080/api/auth/login -H 'Content-Type: applicati
   -d '{"username":"medecin","password":"<DEMO_PASSWORD>"}' | jq -r .token
 
 # Appel authentifié
-curl -s http://localhost:8080/api/portal/patients?niveauRisque=ELEVE -H "Authorization: Bearer $TOKEN" | jq
+curl -s http://localhost:8080/api/dar/usagers?niveauRisque=ELEVE -H "Authorization: Bearer $TOKEN" | jq
 
 # Journal d'audit de la Gateway
-docker compose logs -f gateway | grep AUDIT
+docker compose logs -f bab | grep AUDIT
 
 # Couper puis relancer un service (test de résilience)
-docker compose stop soap-ehr && docker compose start soap-ehr
+docker compose stop diwan && docker compose start diwan
 
 # Reconstruire un seul service
-docker compose up -d --build rest-portal
+docker compose up -d --build dar
 
 # Remettre la base à zéro (efface les données !)
 docker compose down -v

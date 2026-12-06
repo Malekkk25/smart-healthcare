@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:diwan="http://nabd.tn/diwan">
+  <soapenv:Body>
+    <soapenv:Fault>
+      <faultcode>soapenv:Client</faultcode>
+      <faultstring>Droits expirés</faultstring>
+      <detail>
+        <diwan:CouvertureEchueFault>
+          <diwan:patientId>PAT-1002</diwan:patientId>
+          <diwan:dateExpiration>2026-06-30</diwan:dateExpiration>
+          <diwan:message>Les droits CNAM du patient ont expiré</diwan:message>
+        </diwan:CouvertureEchueFault>
+      </detail>
+    </soapenv:Fault>
+  </soapenv:Body>
+</soapenv:Envelope>
