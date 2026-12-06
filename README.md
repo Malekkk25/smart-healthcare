@@ -1,4 +1,4 @@
-# Smart Healthcare
+# Nabd
 
 Projet SOC (Service Oriented Computing) réalisé en binôme : une plateforme de santé connectée reposant sur une architecture orientée services (SOAP, REST, GraphQL, gRPC, orchestration d'un workflow d'urgence et triage par IA).
 
@@ -6,14 +6,14 @@ Projet SOC (Service Oriented Computing) réalisé en binôme : une plateforme de
 
 | Service | Rôle | Port | Partie | État |
 |---|---|---|---|---|
-| `gateway` | Passerelle d'entrée : JWT, rôles, correlation-id, CORS, limitation de débit | 8080 | A | livré |
-| `soap-ehr` | Dossier médical électronique et facturation CNAM (SOAP) | 8081 | A | livré |
-| `rest-portal` | Portail patient : rendez-vous, ordonnances, ambulances, urgences (REST) | 8082 | A | livré |
-| `graphql-dashboard` | Tableau de bord médecin (GraphQL, subscription) | 8083 | B | livré |
-| `grpc-telemetry` | Télémétrie, score NEWS2 et alertes (gRPC) | 9090 | B | livré |
-| `orchestrator` | Workflow d'urgence : saga, reprises, mode dégradé, SSE | 8085 | B | livré |
-| `ai-triage` | Score de risque et résumé de la fiche (IA avec repli) | 8086 | B | livré |
-| `web-client` | Interface web (React) | 3000 | A | livré |
+| `bab` | Passerelle d'entrée : JWT, rôles, correlation-id, CORS, limitation de débit | 8080 | A | livré |
+| `diwan` | Dossier médical électronique et facturation CNAM (SOAP) | 8081 | A | livré |
+| `dar` | Portail patient : rendez-vous, ordonnances, ambulances, urgences (REST) | 8082 | A | livré |
+| `basira` | Tableau de bord médecin (GraphQL, subscription) | 8083 | B | livré |
+| `rassad` | Télémétrie, score NEWS2 et alertes (gRPC) | 9090 | B | livré |
+| `mounassik` | Workflow d'urgence : saga, reprises, mode dégradé, SSE | 8085 | B | livré |
+| `fatin` | Score de risque et résumé de la fiche (IA avec repli) | 8086 | B | livré |
+| `wajiha` | Interface web (React) | 3000 | A | livré |
 
 Documents :
 
@@ -22,8 +22,8 @@ Documents :
 - [`docs/DEMO.md`](docs/DEMO.md) : scénario de démonstration de 5 minutes.
 - [`docs/RAPPORT_PERSONNE_B.md`](docs/RAPPORT_PERSONNE_B.md) : rapport de passation à la personne B (état avant l'implémentation de la partie 2).
 - [`contracts/conventions.md`](contracts/conventions.md) : identifiants, JWT, erreurs, jeu de données, ports.
-- [`contracts/`](contracts/) : `ehr.wsdl`, `portal.openapi.yaml` (A), `dashboard.graphql`, `workflow-api.md`, `telemetry.proto` (B).
-- [`tools/sensor-simulator/`](tools/sensor-simulator/README.md) : simulateur de capteurs (4 scénarios reproductibles).
+- [`contracts/`](contracts/) : `diwan.wsdl`, `dar.openapi.yaml` (A), `basira.graphql`, `mounassik-api.md`, `rassad.proto` (B).
+- [`tools/hassas/`](tools/hassas/README.md) : simulateur de capteurs (4 scénarios reproductibles).
 - [`tools/b-stubs/`](tools/b-stubs/README.md) : stubs du GraphQL et de l'orchestrateur, pour développer le client sans la chaîne complète (`docker-compose.stubs.yml`).
 
 ## Structure
@@ -34,7 +34,7 @@ docs/                         Rapports et documentation
 infra/postgres/               Initialisation PostgreSQL (une base par service)
 services/                     Un dossier par service
 tools/                        Simulateur de capteurs, stubs, tests de bout en bout et de panne
-web-client/                   Client web React
+wajiha/                       Client web React
 ```
 
 ## Démarrage
@@ -49,7 +49,7 @@ Le premier démarrage compile les services Java dans Docker (plusieurs minutes).
 - Client web : <http://localhost:3000>
 - Gateway : <http://localhost:8080>
 - Swagger UI du portail REST : <http://localhost:8082/swagger-ui.html>
-- WSDL du service SOAP : <http://localhost:8081/ws/ehr?wsdl> (les appels SOAP exigent un en-tête WS-Security : passer par la Gateway, qui l'ajoute)
+- WSDL du service SOAP : <http://localhost:8081/ws/diwan?wsdl> (les appels SOAP exigent un en-tête WS-Security : passer par la Gateway, qui l'ajoute)
 
 Comptes de démonstration (mot de passe : `DEMO_PASSWORD` du fichier `.env`) : `patient1` (PAT-000002), `patient2` (PAT-000004), `medecin`, `admin`.
 
@@ -59,7 +59,7 @@ Comptes de démonstration (mot de passe : `DEMO_PASSWORD` du fichier `.env`) : `
 docker compose --profile observability up -d     # Prometheus : http://localhost:9091 · Grafana : http://localhost:3001
 ```
 
-Grafana (compte `admin`, mot de passe `GRAFANA_PASSWORD` du `.env`) charge automatiquement le tableau « Smart Healthcare - services » : disponibilité, requêtes par seconde, erreurs 5xx, latence p95, refus 4xx, mémoire JVM. Le `correlation-id` est dans les logs de chaque service.
+Grafana (compte `admin`, mot de passe `GRAFANA_PASSWORD` du `.env`) charge automatiquement le tableau « Nabd - services » : disponibilité, requêtes par seconde, erreurs 5xx, latence p95, refus 4xx, mémoire JVM. Le `correlation-id` est dans les logs de chaque service.
 
 ## Tester
 
@@ -76,7 +76,23 @@ Intégration continue : `.github/workflows/ci.yml` (tests de tous les services, 
 Tests unitaires (JUnit, dans Docker, sans installer Maven) :
 
 ```bash
-docker run --rm -v "$PWD:/repo" -v sh-m2cache:/root/.m2 -w /repo/services/rest-portal maven:3.9-eclipse-temurin-17 mvn -B test
+docker run --rm -v "$PWD:/repo" -v sh-m2cache:/root/.m2 -w /repo/services/dar maven:3.9-eclipse-temurin-17 mvn -B test
 ```
 
-(remplacer `rest-portal` par `gateway` ou `soap-ehr`).
+(remplacer `dar` par `bab` ou `diwan`).
+
+## Glossaire des noms
+
+Le projet s'appelle **Nabd** (« pouls » en arabe). Chaque composant porte un nom arabe qui dit son rôle.
+
+| Nom | Sens | Ancien nom | Rôle |
+|---|---|---|---|
+| `bab` | la porte | gateway | passerelle d'entrée |
+| `diwan` | le registre | soap-ehr | dossier patient et droits CNAM (SOAP) |
+| `dar` | la maison | rest-portal | portail patient (REST) |
+| `basira` | la clairvoyance | graphql-dashboard | tableau médical (GraphQL) |
+| `rassad` | l'observateur | grpc-telemetry | télémétrie et NEWS2 (gRPC) |
+| `mounassik` | le coordinateur | orchestrator | workflow d'urgence |
+| `fatin` | le perspicace | ai-triage | triage par IA |
+| `hassas` | le capteur | sensor-simulator | simulateur de capteurs |
+| `wajiha` | la façade | web-client | interface web |

@@ -3,31 +3,31 @@ global:
   scrape_interval: 10s
 
 scrape_configs:
-  - job_name: gateway
+  - job_name: bab
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["gateway:8080"]
-  - job_name: rest-portal
+      - targets: ["bab:8080"]
+  - job_name: dar
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["rest-portal:8082"]
-  - job_name: soap-ehr
+      - targets: ["dar:8082"]
+  - job_name: diwan
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["soap-ehr:8081"]
-  - job_name: grpc-telemetry
+      - targets: ["diwan:8081"]
+  - job_name: rassad
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["grpc-telemetry:9092"]
-  - job_name: graphql-dashboard
+      - targets: ["rassad:9092"]
+  - job_name: basira
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["graphql-dashboard:8083"]
-  - job_name: orchestrator
+      - targets: ["basira:8083"]
+  - job_name: mounassik
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["orchestrator:8085"]
-  - job_name: ai-triage
+      - targets: ["mounassik:8085"]
+  - job_name: fatin
     metrics_path: /metrics
     static_configs:
-      - targets: ["ai-triage:8086"]
+      - targets: ["fatin:8086"]

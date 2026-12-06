@@ -1,4 +1,4 @@
-CREATE DATABASE ehr_db;
-CREATE DATABASE portal_db;
-CREATE DATABASE telemetry_db;
-CREATE DATABASE workflow_db;
+CREATE DATABASE diwan_db;
+CREATE DATABASE dar_db;
+CREATE DATABASE rassad_db;
+CREATE DATABASE mounassik_db;

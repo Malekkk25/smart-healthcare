@@ -1,8 +1,8 @@
 {
-  "uid": "smart-healthcare",
-  "title": "Smart Healthcare - services",
+  "uid": "nabd",
+  "title": "Nabd - services",
   "tags": [
-    "smart-healthcare"
+    "nabd"
   ],
   "timezone": "browser",
   "schemaVersion": 39,

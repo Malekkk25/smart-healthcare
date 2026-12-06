@@ -19,17 +19,17 @@ password = re.search(r"^EHR_SERVICE_PASSWORD=(.*)$", open(ENV, encoding="utf-8")
 nonce = os.urandom(16)
 created = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 digest = base64.b64encode(hashlib.sha1(nonce + created.encode() + password.encode()).digest()).decode()
-XML = f"""<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ehr="http://smarthealthcare.tn/ehr">
+XML = f"""<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:diwan="http://nabd.tn/diwan">
 <soapenv:Header><wsse:Security xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd" xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">
-<wsse:UsernameToken><wsse:Username>ehr-client</wsse:Username>
+<wsse:UsernameToken><wsse:Username>diwan-client</wsse:Username>
 <wsse:Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">{digest}</wsse:Password>
 <wsse:Nonce EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary">{base64.b64encode(nonce).decode()}</wsse:Nonce>
 <wsu:Created>{created}</wsu:Created></wsse:UsernameToken></wsse:Security></soapenv:Header>
-<soapenv:Body><ehr:verifierDroitsCNAMRequest><ehr:patientId>PAT-000002</ehr:patientId><ehr:codeActe>CS</ehr:codeActe></ehr:verifierDroitsCNAMRequest></soapenv:Body></soapenv:Envelope>"""
+<soapenv:Body><diwan:sonderCouvertureRequest><diwan:patientId>PAT-000002</diwan:patientId><diwan:codeActe>CS</diwan:codeActe></diwan:sonderCouvertureRequest></soapenv:Body></soapenv:Envelope>"""
 
 
 def envoyer():
-    req = urllib.request.Request("http://localhost:8081/ws/ehr", data=XML.encode(), headers={"Content-Type": "text/xml"})
+    req = urllib.request.Request("http://localhost:8081/ws/diwan", data=XML.encode(), headers={"Content-Type": "text/xml"})
     try:
         return urllib.request.urlopen(req, timeout=10).status
     except urllib.error.HTTPError as e:

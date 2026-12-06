@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:diwan="http://nabd.tn/diwan">
+  <soapenv:Body>
+    <diwan:confronterGarantiesRequest>
+      <diwan:patientId>PAT-1001</diwan:patientId>
+      <diwan:priseEnChargeIdA>PEC-2025-001</diwan:priseEnChargeIdA>
+      <diwan:priseEnChargeIdB>PEC-2026-007</diwan:priseEnChargeIdB>
+    </diwan:confronterGarantiesRequest>
+  </soapenv:Body>
+</soapenv:Envelope>

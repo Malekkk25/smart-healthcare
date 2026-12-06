@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:diwan="http://nabd.tn/diwan">
+  <soapenv:Body>
+    <diwan:sonderCouvertureRequest>
+      <diwan:patientId>PAT-1001</diwan:patientId>
+      <diwan:codeActe>CS</diwan:codeActe>
+    </diwan:sonderCouvertureRequest>
+  </soapenv:Body>
+</soapenv:Envelope>

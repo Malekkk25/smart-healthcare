@@ -1,7 +1,10 @@
+# Nabd : plateforme de santé connectée
+name: nabd
+
 services:
   postgres:
     image: postgres:16
-    container_name: smart-healthcare-postgres
+    container_name: nabd-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -19,14 +22,14 @@ services:
 
   # ---------------------------------------------------------------- Partie 1 (personne A)
 
-  soap-ehr:
+  diwan:
     build:
       context: .
-      dockerfile: services/soap-ehr/Dockerfile
-    container_name: smart-healthcare-soap-ehr
+      dockerfile: services/diwan/Dockerfile
+    container_name: nabd-diwan
     restart: unless-stopped
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/ehr_db
+      DB_URL: jdbc:postgresql://postgres:5432/diwan_db
       DB_USER: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       EHR_SERVICE_PASSWORD: ${EHR_SERVICE_PASSWORD:?EHR_SERVICE_PASSWORD manquant dans .env}
@@ -36,28 +39,28 @@ services:
       postgres:
         condition: service_healthy
 
-  rest-portal:
+  dar:
     build:
       context: .
-      dockerfile: services/rest-portal/Dockerfile
-    container_name: smart-healthcare-rest-portal
+      dockerfile: services/dar/Dockerfile
+    container_name: nabd-dar
     restart: unless-stopped
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/portal_db
+      DB_URL: jdbc:postgresql://postgres:5432/dar_db
       DB_USER: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
-      VISIO_SALT: ${VISIO_SALT:-smart-healthcare-dev}
+      VISIO_SALT: ${VISIO_SALT:-nabd-dev}
     ports:
       - "8082:8082"
     depends_on:
       postgres:
         condition: service_healthy
 
-  gateway:
+  bab:
     build:
       context: .
-      dockerfile: services/gateway/Dockerfile
-    container_name: smart-healthcare-gateway
+      dockerfile: services/bab/Dockerfile
+    container_name: nabd-bab
     restart: unless-stopped
     environment:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant dans .env}
@@ -67,31 +70,30 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      - soap-ehr
-      - rest-portal
+      - diwan
+      - dar
 
-  web-client:
+  wajiha:
     build:
-      context: ./web-client
+      context: ./wajiha
       args:
         VITE_API_URL: http://localhost:8080
-    container_name: smart-healthcare-web-client
+    container_name: nabd-wajiha
     restart: unless-stopped
     ports:
       - "3000:80"
     depends_on:
-      - gateway
-
+      - bab
   # ---------------------------------------------------------------- Partie 2 (personne B)
 
-  grpc-telemetry:
+  rassad:
     build:
       context: .
-      dockerfile: services/grpc-telemetry/Dockerfile
-    container_name: smart-healthcare-grpc-telemetry
+      dockerfile: services/rassad/Dockerfile
+    container_name: nabd-rassad
     restart: unless-stopped
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/telemetry_db
+      DB_URL: jdbc:postgresql://postgres:5432/rassad_db
       DB_USER: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
@@ -101,26 +103,26 @@ services:
       postgres:
         condition: service_healthy
 
-  graphql-dashboard:
+  basira:
     build:
       context: .
-      dockerfile: services/graphql-dashboard/Dockerfile
-    container_name: smart-healthcare-graphql-dashboard
+      dockerfile: services/basira/Dockerfile
+    container_name: nabd-basira
     restart: unless-stopped
     environment:
-      REST_URL: http://rest-portal:8082
-      TELEMETRY_TARGET: grpc-telemetry:9090
+      REST_URL: http://dar:8082
+      TELEMETRY_TARGET: rassad:9090
     ports:
       - "8083:8083"
     depends_on:
-      - rest-portal
-      - grpc-telemetry
+      - dar
+      - rassad
 
-  ai-triage:
+  fatin:
     build:
       context: .
-      dockerfile: services/ai-triage/Dockerfile
-    container_name: smart-healthcare-ai-triage
+      dockerfile: services/fatin/Dockerfile
+    container_name: nabd-fatin
     restart: unless-stopped
     environment:
       # Facultatif : sans clé, le résumé est généré par modèle de phrases (jamais d'erreur)
@@ -129,41 +131,41 @@ services:
     ports:
       - "8086:8086"
 
-  orchestrator:
+  mounassik:
     build:
       context: .
-      dockerfile: services/orchestrator/Dockerfile
-    container_name: smart-healthcare-orchestrator
+      dockerfile: services/mounassik/Dockerfile
+    container_name: nabd-mounassik
     restart: unless-stopped
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/workflow_db
+      DB_URL: jdbc:postgresql://postgres:5432/mounassik_db
       DB_USER: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
-      EHR_URL: http://soap-ehr:8081/ws/ehr
+      EHR_URL: http://diwan:8081/ws/diwan
       EHR_SERVICE_PASSWORD: ${EHR_SERVICE_PASSWORD:?EHR_SERVICE_PASSWORD manquant dans .env}
-      PORTAL_URL: http://rest-portal:8082
-      DASHBOARD_URL: http://graphql-dashboard:8083/graphql
-      TRIAGE_URL: http://ai-triage:8086
-      TELEMETRY_TARGET: grpc-telemetry:9090
+      PORTAL_URL: http://dar:8082
+      DASHBOARD_URL: http://basira:8083/graphql
+      TRIAGE_URL: http://fatin:8086
+      TELEMETRY_TARGET: rassad:9090
     ports:
       - "8085:8085"
     depends_on:
       postgres:
         condition: service_healthy
-      grpc-telemetry:
+      rassad:
         condition: service_started
 
-  # Simulateur de capteurs (profil "demo") : docker compose --profile demo up sensor-simulator
-  # Le scénario se règle avec SCENARIO (voir tools/sensor-simulator/README.md)
-  sensor-simulator:
+  # Simulateur de capteurs (profil "demo") : docker compose --profile demo up hassas
+  # Le scénario se règle avec SCENARIO (voir tools/hassas/README.md)
+  hassas:
     profiles: ["demo"]
     build:
       context: .
-      dockerfile: tools/sensor-simulator/Dockerfile
-    container_name: smart-healthcare-sensor-simulator
-    command: ["--host", "grpc-telemetry:9090", "--scenario", "${SCENARIO:-PAT-000004:crise_cardiaque}", "--speed", "${SPEED:-5}"]
+      dockerfile: tools/hassas/Dockerfile
+    container_name: nabd-hassas
+    command: ["--host", "rassad:9090", "--scenario", "${SCENARIO:-PAT-000004:crise_cardiaque}", "--speed", "${SPEED:-5}"]
     depends_on:
-      - grpc-telemetry
+      - rassad
 
   # ---------------------------------------------------------------- Observabilité (profil "observability")
   #   docker compose --profile observability up -d   ->  Grafana : http://localhost:3001  (admin / GRAFANA_PASSWORD)
@@ -171,7 +173,7 @@ services:
   prometheus:
     profiles: ["observability"]
     image: prom/prometheus:v2.55.1
-    container_name: smart-healthcare-prometheus
+    container_name: nabd-prometheus
     restart: unless-stopped
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -181,7 +183,7 @@ services:
   grafana:
     profiles: ["observability"]
     image: grafana/grafana:11.3.1
-    container_name: smart-healthcare-grafana
+    container_name: nabd-grafana
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_USER: admin

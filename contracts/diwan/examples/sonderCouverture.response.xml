@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:diwan="http://nabd.tn/diwan">
+  <soapenv:Body>
+    <diwan:sonderCouvertureResponse>
+      <diwan:droitsOuverts>true</diwan:droitsOuverts>
+      <diwan:tauxRemboursement>80</diwan:tauxRemboursement>
+      <diwan:motif>Assuré actif, acte CS pris en charge à 80%</diwan:motif>
+    </diwan:sonderCouvertureResponse>
+  </soapenv:Body>
+</soapenv:Envelope>
