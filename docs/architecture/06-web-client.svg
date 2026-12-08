@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 841 634" width="841" height="634" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a6275"/></marker></defs>
+<rect width="841" height="634" fill="#ffffff"/>
+<text x="420" y="32" text-anchor="middle" font-size="19" font-weight="700" fill="#0c2233">web-client : client web React (port 3000)</text>
+<path d="M420.5 120.0 L151.5 172.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M420.5 120.0 L420.5 172.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M420.5 120.0 L689.5 172.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M151.5 234.0 L286.0 286.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M420.5 234.0 L286.0 286.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M420.5 234.0 L555.0 286.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M286.0 348.0 L420.5 400.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M555.0 348.0 L420.5 400.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M420.5 462.0 L420.5 514.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="375.7" y="474.0" width="97.6" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="424.5" y="485.0" text-anchor="middle" font-size="11" fill="#33495a">tout passe ici</text>
+<rect x="303.0" y="58.0" width="235" height="62" rx="10" fill="#e3f4f6" stroke="#0b7f8f" stroke-width="1.8"/>
+<text x="420.5" y="86.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">main.jsx · App.jsx</text>
+<text x="420.5" y="101.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">routes protégées par rôle</text>
+<rect x="34.0" y="172.0" width="235" height="62" rx="10" fill="#e3f4f6" stroke="#0b7f8f" stroke-width="1.8"/>
+<text x="151.5" y="200.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">Pages patient</text>
+<text x="151.5" y="215.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">RendezVous · Ordonnances · Droits</text>
+<rect x="303.0" y="172.0" width="235" height="78" rx="10" fill="#e3f4f6" stroke="#0b7f8f" stroke-width="1.8"/>
+<text x="420.5" y="193.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">Pages médecin</text>
+<text x="420.5" y="208.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">Agenda · Alertes · FichePatient</text>
+<text x="420.5" y="223.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">Interventions · Carte ·</text>
+<text x="420.5" y="238.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">Statistiques</text>
+<rect x="572.0" y="172.0" width="235" height="62" rx="10" fill="#e3f4f6" stroke="#0b7f8f" stroke-width="1.8"/>
+<text x="689.5" y="200.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">Pages admin</text>
+<text x="689.5" y="215.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">Ambulances · Creneaux</text>
+<rect x="168.5" y="286.0" width="235" height="63" rx="10" fill="#ffffff" stroke="#9fb3c0" stroke-width="1.8"/>
+<text x="286.0" y="307.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">ui.jsx · charts.jsx</text>
+<text x="286.0" y="322.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">useFetch, Badge, Sparkline,</text>
+<text x="286.0" y="337.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">graphiques SVG</text>
+<rect x="437.5" y="286.0" width="235" height="62" rx="10" fill="#ffffff" stroke="#9fb3c0" stroke-width="1.8"/>
+<text x="555.0" y="314.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">auth.jsx</text>
+<text x="555.0" y="329.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">jeton en sessionStorage</text>
+<rect x="303.0" y="400.0" width="235" height="62" rx="10" fill="#e6f0fa" stroke="#1d6fb8" stroke-width="1.8"/>
+<text x="420.5" y="428.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">api.js : client unique</text>
+<text x="420.5" y="443.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">HTTP · GraphQL · WebSocket · SSE</text>
+<rect x="303.0" y="514.0" width="235" height="62" rx="10" fill="#e6f0fa" stroke="#1d6fb8" stroke-width="1.8"/>
+<text x="420.5" y="549.5" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">gateway :8080</text>
+<text x="420" y="622" text-anchor="middle" font-size="11.5" font-style="italic" fill="#5a7183">Servie par nginx, qui sert les fichiers statiques du build Vite.</text>
+</svg>

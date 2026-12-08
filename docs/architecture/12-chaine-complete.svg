@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 426" width="1080" height="426" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a6275"/></marker></defs>
+<rect width="1080" height="426" fill="#ffffff"/>
+<text x="540" y="32" text-anchor="middle" font-size="19" font-weight="700" fill="#0c2233">Chaîne complète : du capteur à la fiche du médecin</text>
+<path d="M259.0 89.0 L303.0 89.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="264.2" y="72.0" width="33.6" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="281.0" y="83.0" text-anchor="middle" font-size="11" fill="#33495a">gRPC</text>
+<path d="M518.0 89.0 L562.0 89.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="507.2" y="72.0" width="65.6" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="540.0" y="83.0" text-anchor="middle" font-size="11" fill="#33495a">flux gRPC</text>
+<path d="M669.5 120.0 L151.5 182.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="397.7" y="137.0" width="33.6" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="414.5" y="148.0" text-anchor="middle" font-size="11" fill="#33495a">SOAP</text>
+<path d="M669.5 120.0 L410.5 182.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="527.2" y="137.0" width="33.6" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="544.0" y="148.0" text-anchor="middle" font-size="11" fill="#33495a">REST</text>
+<path d="M669.5 120.0 L669.5 182.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="624.7" y="137.0" width="97.6" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="673.5" y="148.0" text-anchor="middle" font-size="11" fill="#33495a">GraphQL + HTTP</text>
+<path d="M669.5 120.0 L928.5 182.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="789.4" y="137.0" width="27.2" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="803.0" y="148.0" text-anchor="middle" font-size="11" fill="#33495a">SSE</text>
+<path d="M928.5 244.0 L928.5 306.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="44.0" y="58.0" width="215" height="62" rx="10" fill="#f1e9fb" stroke="#7a4fb5" stroke-width="1.8"/>
+<text x="151.5" y="86.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">1. sensor-simulator</text>
+<text x="151.5" y="101.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">envoient les mesures</text>
+<rect x="303.0" y="58.0" width="215" height="62" rx="10" fill="#fdf1d9" stroke="#a8690a" stroke-width="1.8"/>
+<text x="410.5" y="86.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">2. grpc-telemetry</text>
+<text x="410.5" y="101.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">NEWS2 + alerte critique</text>
+<rect x="562.0" y="58.0" width="215" height="62" rx="10" fill="#fdf1d9" stroke="#a8690a" stroke-width="1.8"/>
+<text x="669.5" y="86.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">3. orchestrator</text>
+<text x="669.5" y="101.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">ouvre l'intervention</text>
+<rect x="44.0" y="182.0" width="215" height="62" rx="10" fill="#e4f5ed" stroke="#14855a" stroke-width="1.8"/>
+<text x="151.5" y="210.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">4. soap-ehr</text>
+<text x="151.5" y="225.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">droits d'assurance</text>
+<rect x="303.0" y="182.0" width="215" height="62" rx="10" fill="#e4f5ed" stroke="#14855a" stroke-width="1.8"/>
+<text x="410.5" y="210.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">5. rest-portal</text>
+<text x="410.5" y="225.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">ambulance la plus proche</text>
+<rect x="562.0" y="182.0" width="215" height="63" rx="10" fill="#fdf1d9" stroke="#a8690a" stroke-width="1.8"/>
+<text x="669.5" y="203.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">6. graphql-dashboard +</text>
+<text x="669.5" y="218.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">ai-triage</text>
+<text x="669.5" y="233.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">fiche + résumé IA</text>
+<rect x="821.0" y="182.0" width="215" height="62" rx="10" fill="#e3f4f6" stroke="#0b7f8f" stroke-width="1.8"/>
+<text x="928.5" y="210.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">7. web-client</text>
+<text x="928.5" y="225.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">étapes en direct</text>
+<rect x="821.0" y="306.0" width="215" height="62" rx="10" fill="#e3f4f6" stroke="#0b7f8f" stroke-width="1.8"/>
+<text x="928.5" y="334.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">8. médecin</text>
+<text x="928.5" y="349.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">voit l'alerte et la fiche</text>
+<text x="540" y="414" text-anchor="middle" font-size="11.5" font-style="italic" fill="#5a7183">Chaque étape écrit son état dans workflow_db et le publie en SSE. Le médecin reçoit aussi l'alerte par subscription GraphQL.</text>
+</svg>

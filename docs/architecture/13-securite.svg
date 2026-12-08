@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 702 532" width="702" height="532" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a6275"/></marker></defs>
+<rect width="702" height="532" fill="#ffffff"/>
+<text x="351" y="32" text-anchor="middle" font-size="19" font-weight="700" fill="#0c2233">Sécurité de bout en bout</text>
+<path d="M351.0 120.0 L351.0 176.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="319.0" y="134.0" width="72.0" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="355.0" y="145.0" text-anchor="middle" font-size="11" fill="#33495a">Bearer JWT</text>
+<path d="M351.0 238.0 L184.0 294.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="200.3" y="252.0" width="142.4" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="271.5" y="263.0" text-anchor="middle" font-size="11" fill="#33495a">en-têtes de confiance</text>
+<path d="M351.0 238.0 L518.0 294.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="396.1" y="252.0" width="84.8" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="438.5" y="263.0" text-anchor="middle" font-size="11" fill="#33495a">SOAP + sceau</text>
+<path d="M351.0 412.0 L518.0 356.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="396.1" y="370.0" width="84.8" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="438.5" y="381.0" text-anchor="middle" font-size="11" fill="#33495a">SOAP + sceau</text>
+<rect x="201.0" y="58.0" width="300" height="62" rx="10" fill="#e3f4f6" stroke="#0b7f8f" stroke-width="1.8"/>
+<text x="351.0" y="86.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">Utilisateur</text>
+<text x="351.0" y="101.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">login → JWT HS256</text>
+<rect x="201.0" y="176.0" width="300" height="63" rx="10" fill="#e6f0fa" stroke="#1d6fb8" stroke-width="1.8"/>
+<text x="351.0" y="197.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">gateway</text>
+<text x="351.0" y="212.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">vérifie le jeton · rôle · débit</text>
+<text x="351.0" y="227.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">écrase X-User-Role / X-Patient-Id</text>
+<rect x="34.0" y="294.0" width="300" height="63" rx="10" fill="#e4f5ed" stroke="#14855a" stroke-width="1.8"/>
+<text x="184.0" y="315.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">rest-portal</text>
+<text x="184.0" y="330.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">AccessControl : un patient ne lit que ses</text>
+<text x="184.0" y="345.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">données</text>
+<rect x="368.0" y="294.0" width="300" height="63" rx="10" fill="#e4f5ed" stroke="#14855a" stroke-width="1.8"/>
+<text x="518.0" y="315.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">soap-ehr</text>
+<text x="518.0" y="330.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">WS-Security UsernameToken</text>
+<text x="518.0" y="345.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">(digest, nonce, date 5 min, rejeu refusé)</text>
+<rect x="201.0" y="412.0" width="300" height="62" rx="10" fill="#fdf1d9" stroke="#a8690a" stroke-width="1.8"/>
+<text x="351.0" y="440.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">orchestrator</text>
+<text x="351.0" y="455.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">ajoute lui-même l'en-tête WS-Security</text>
+<text x="351" y="520" text-anchor="middle" font-size="11.5" font-style="italic" fill="#5a7183">Défense en profondeur : la gateway authentifie, le REST revérifie. Pas de TLS ni de JWT interne (réseau Docker).</text>
+</svg>

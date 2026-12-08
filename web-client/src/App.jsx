@@ -16,6 +16,7 @@ import Ambulances from './pages/Ambulances.jsx';
 import Interventions from './pages/Interventions.jsx';
 import Carte from './pages/Carte.jsx';
 import Agenda from './pages/Agenda.jsx';
+import Statistiques from './pages/Statistiques.jsx';
 
 // [chemin, libellé, icône] ; un libellé de groupe est une chaîne seule
 const NAV = {
@@ -32,6 +33,7 @@ const NAV = {
     'Surveillance',
     ['/agenda', 'Mon agenda', 'calendar'],
     ['/alertes', 'Alertes en direct', 'bell'],
+    ['/statistiques', 'Statistiques', 'chart'],
     ['/interventions', 'Interventions', 'activity'],
     ['/carte', 'Carte des secours', 'map'],
     'Patientèle',
@@ -41,6 +43,7 @@ const NAV = {
   ADMIN: [
     ['/accueil', 'Tableau de bord', 'home'],
     'Opérations',
+    ['/statistiques', 'Statistiques', 'chart'],
     ['/interventions', 'Interventions', 'activity'],
     ['/carte', 'Carte des secours', 'map'],
     ['/emergency/ambulances', 'Ambulances et urgences', 'truck'],
@@ -120,6 +123,7 @@ export default function App() {
         <Route path="/alertes" element={<Protected roles={['MEDECIN']}><Alertes /></Protected>} />
         <Route path="/emergency/ambulances" element={<Protected roles={['ADMIN']}><Ambulances /></Protected>} />
         <Route path="/creneaux" element={<Protected roles={['ADMIN']}><Creneaux /></Protected>} />
+        <Route path="/statistiques" element={<Protected roles={staff}><Statistiques /></Protected>} />
         <Route path="/interventions" element={<Protected roles={staff}><Interventions /></Protected>} />
         <Route path="/carte" element={<Protected roles={staff}><Carte /></Protected>} />
       </Route>

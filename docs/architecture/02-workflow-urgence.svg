@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 320" width="1010" height="320" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a6275"/></marker></defs>
+<rect width="1010" height="320" fill="#ffffff"/>
+<text x="505" y="32" text-anchor="middle" font-size="19" font-weight="700" fill="#0c2233">Intervention d'urgence : 4 étapes, 4 replis</text>
+<path d="M245.0 89.0 L275.0 89.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M490.0 89.0 L520.0 89.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M735.0 89.0 L765.0 89.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M137.5 120.0 L137.5 200.0" stroke="#4a6275" stroke-width="1.6" fill="none" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="115.1" y="146.0" width="52.8" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="141.5" y="157.0" text-anchor="middle" font-size="11" fill="#33495a">doublon</text>
+<path d="M382.5 120.0 L382.5 200.0" stroke="#4a6275" stroke-width="1.6" fill="none" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="366.5" y="146.0" width="40.0" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="386.5" y="157.0" text-anchor="middle" font-size="11" fill="#33495a">panne</text>
+<path d="M627.5 120.0 L627.5 200.0" stroke="#4a6275" stroke-width="1.6" fill="none" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="611.5" y="146.0" width="40.0" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="631.5" y="157.0" text-anchor="middle" font-size="11" fill="#33495a">échec</text>
+<path d="M872.5 120.0 L872.5 200.0" stroke="#4a6275" stroke-width="1.6" fill="none" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="856.5" y="146.0" width="40.0" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="876.5" y="157.0" text-anchor="middle" font-size="11" fill="#33495a">panne</text>
+<rect x="30.0" y="58.0" width="215" height="62" rx="10" fill="#fdf1d9" stroke="#a8690a" stroke-width="1.8"/>
+<text x="137.5" y="86.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">1. DETECTION</text>
+<text x="137.5" y="101.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">alerte gRPC critique</text>
+<rect x="275.0" y="58.0" width="215" height="62" rx="10" fill="#e4f5ed" stroke="#14855a" stroke-width="1.8"/>
+<text x="382.5" y="86.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">2. COVERAGE</text>
+<text x="382.5" y="101.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">SOAP checkCoverage</text>
+<rect x="520.0" y="58.0" width="215" height="62" rx="10" fill="#e4f5ed" stroke="#14855a" stroke-width="1.8"/>
+<text x="627.5" y="86.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">3. DISPATCH</text>
+<text x="627.5" y="101.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">REST ambulance</text>
+<rect x="765.0" y="58.0" width="215" height="62" rx="10" fill="#fdf1d9" stroke="#a8690a" stroke-width="1.8"/>
+<text x="872.5" y="86.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">4. PATIENT_RECORD</text>
+<text x="872.5" y="101.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">GraphQL + résumé IA</text>
+<rect x="30.0" y="200.0" width="215" height="62" rx="10" fill="#ffffff" stroke="#9fb3c0" stroke-width="1.8"/>
+<text x="137.5" y="228.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">Idempotence</text>
+<text x="137.5" y="243.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">alerte déjà ouverte : rien</text>
+<rect x="275.0" y="200.0" width="215" height="63" rx="10" fill="#fde8e8" stroke="#d63b3f" stroke-width="1.8"/>
+<text x="382.5" y="221.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">Mode dégradé</text>
+<text x="382.5" y="236.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">les secours partent, droits</text>
+<text x="382.5" y="251.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">rejoués</text>
+<rect x="520.0" y="200.0" width="215" height="63" rx="10" fill="#fde8e8" stroke="#d63b3f" stroke-width="1.8"/>
+<text x="627.5" y="221.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">3 essais puis créneau</text>
+<text x="627.5" y="236.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">d'urgence</text>
+<text x="627.5" y="251.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">+ alerte responsable</text>
+<rect x="765.0" y="200.0" width="215" height="62" rx="10" fill="#fde8e8" stroke="#d63b3f" stroke-width="1.8"/>
+<text x="872.5" y="228.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">Fiche mise en file</text>
+<text x="872.5" y="243.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">rejouée au retour du GraphQL</text>
+<text x="505" y="308" text-anchor="middle" font-size="11.5" font-style="italic" fill="#5a7183">Un SOAP Fault métier (droits expirés, patient inconnu) est un résultat, pas une panne. L'assurance ne bloque jamais les secours.</text>
+</svg>

@@ -62,7 +62,7 @@ public class DashboardController {
         return telemetry.latestVital((String) patient.get("id"), cid(correlationId));
     }
 
-    @SchemaMapping(typeName = "Patient", field = "constantes")
+    @SchemaMapping(typeName = "Patient", field = "vitals")
     public Mono<DataFetcherResult<List<Map<String, Object>>>> vitals(Map<String, Object> patient, @Argument int limit,
                                                                      @ContextValue(required = false) String correlationId) {
         return degraded(telemetry.vitals((String) patient.get("id"), limit, cid(correlationId)));

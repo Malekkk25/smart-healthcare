@@ -61,7 +61,7 @@ Ce fichier est le contrat « transverse » du projet. Toute modification doit ê
 | `/portal/patients/{id}` et `/prescriptions` | oui (le sien) | oui | oui (PUT inclus) |
 | `GET /portal/patients` (liste) | non | oui | oui |
 | `/portal/emergency/ambulances`, `/portal/emergency/**` | non | oui | oui |
-| `/soap-ehr/**` (SOAP, relais) | oui | oui | oui |
+| `/ehr/**` (SOAP, relais) | oui | oui | oui |
 | `/dashboard/**` (GraphQL, B) | non | oui | oui |
 | `/orchestrator/**` (workflows, B) | non | oui | oui |
 

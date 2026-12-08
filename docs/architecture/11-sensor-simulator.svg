@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 318 406" width="318" height="406" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a6275"/></marker></defs>
+<rect width="318" height="406" fill="#ffffff"/>
+<text x="159" y="32" text-anchor="middle" font-size="19" font-weight="700" fill="#0c2233">sensor-simulator : simulateur de constantes vitales</text>
+<path d="M159.0 120.0 L159.0 172.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="91.8" y="132.0" width="142.4" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="163.0" y="143.0" text-anchor="middle" font-size="11" fill="#33495a">mesures (graine fixe)</text>
+<path d="M159.0 234.0 L159.0 286.0" stroke="#4a6275" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="146.2" y="246.0" width="33.6" height="15" rx="3" fill="#ffffff" opacity=".92"/>
+<text x="163.0" y="257.0" text-anchor="middle" font-size="11" fill="#33495a">gRPC</text>
+<rect x="34.0" y="58.0" width="250" height="63" rx="10" fill="#f1e9fb" stroke="#7a4fb5" stroke-width="1.8"/>
+<text x="159.0" y="79.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">scenarios.py</text>
+<text x="159.0" y="94.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">normal · crise_cardiaque</text>
+<text x="159.0" y="109.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">detresse_respiratoire · chute</text>
+<rect x="34.0" y="172.0" width="250" height="62" rx="10" fill="#f1e9fb" stroke="#7a4fb5" stroke-width="1.8"/>
+<text x="159.0" y="200.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">simulate.py</text>
+<text x="159.0" y="215.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">flux gRPC, vitesse accélérable</text>
+<rect x="34.0" y="286.0" width="250" height="62" rx="10" fill="#fdf1d9" stroke="#a8690a" stroke-width="1.8"/>
+<text x="159.0" y="314.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">grpc-telemetry :9090</text>
+<text x="159.0" y="329.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0c2233">StreamVitals</text>
+<text x="159" y="394" text-anchor="middle" font-size="11.5" font-style="italic" fill="#5a7183">gen_stubs.sh génère les stubs Python depuis telemetry.proto ; test_scenarios.py vérifie chaque trajectoire.</text>
+</svg>
