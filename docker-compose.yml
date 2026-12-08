@@ -39,6 +39,16 @@ services:
       postgres:
         condition: service_healthy
 
+  # Annuaire UDDI v3 (Apache jUDDI) : on y publie le service SOAP EhrService (voir tools/uddi-demo.sh).
+  # Compte de démo uddi/uddi : l'annuaire n'est donc exposé que sur localhost.
+  uddi:
+    build:
+      context: infra/uddi
+    container_name: nabd-uddi
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8099:8080"
+
   rest-portal:
     build:
       context: .
