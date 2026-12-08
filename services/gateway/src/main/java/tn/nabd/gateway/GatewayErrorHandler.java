@@ -43,6 +43,10 @@ public class GatewayErrorHandler implements ErrorWebExceptionHandler {
             if (code == 404) {
                 return ApiErrors.write(exchange, HttpStatus.NOT_FOUND, "RESSOURCE_INTROUVABLE", "Route inconnue.");
             }
+            if (code == 403) {
+                return ApiErrors.write(exchange, HttpStatus.FORBIDDEN, "ACCES_REFUSE",
+                        rse.getReason() != null ? rse.getReason() : "Accès refusé.");
+            }
             if (code == 502 || code == 503 || code == 504) {
                 return service(exchange, HttpStatus.valueOf(code), "Service indisponible.", ex);
             }
