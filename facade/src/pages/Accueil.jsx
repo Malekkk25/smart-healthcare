@@ -89,12 +89,13 @@ function AccueilPatient({ session }) {
 
 function AccueilMedecin({ session }) {
   const { data, loading } = useFetch(async () => {
-    const [alertes, risque, interventions] = await Promise.all([
+    const [alertes, risque, interventions, agenda] = await Promise.all([
       sur(() => graphql('{ signaux(status: OPEN, limit: 6) { id patientId severity news2Score reason raisedAt assure { prenom nom } } }').then((r) => r.data.signaux)),
       sur(() => api('/api/guichet/assures?niveauRisque=ELEVE')),
       sur(() => api('/api/regulation/interventions?limit=30')),
+      sur(() => api('/api/guichet/agenda?doctorId=DOC-001')),
     ]);
-    return { alertes, risque, interventions };
+    return { alertes, risque, interventions, agenda };
   }, []);
 
   const iv = data?.interventions || [];
@@ -155,6 +156,24 @@ function AccueilMedecin({ session }) {
           <Link to="/interventions" className="small">Toutes les interventions →</Link>
         </section>
       </div>
+
+      <section className="card">
+        <h2><Icon name="video" size={18} />Téléconsultations à venir</h2>
+        {!data?.agenda || data.agenda.length === 0 ? <Empty icon="calendar" title="Aucune consultation à venir">Les rendez-vous pris par les patients apparaîtront ici, avec leur lien de visio.</Empty> : (
+          <div className="list">
+            {data.agenda.slice(0, 5).map((c) => (
+              <div className="list-item" key={c.id}>
+                <div className="grow">
+                  <Link to={`/assures/${c.patientId}`}><strong>{c.patientNom}</strong></Link>
+                  <div className="muted small">{fmtDateTime(c.debut)}{c.motif ? ` · ${c.motif}` : ''}</div>
+                </div>
+                {c.visioUrl && <a className="btn btn-sm" href={c.visioUrl} target="_blank" rel="noreferrer"><Icon name="video" size={16} />Rejoindre la visio</a>}
+              </div>
+            ))}
+          </div>
+        )}
+        <Link to="/agenda" className="small">Tout mon agenda →</Link>
+      </section>
     </>
   );
 }
