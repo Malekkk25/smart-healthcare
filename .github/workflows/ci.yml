@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [registre, guichet, passerelle, veille, vigie, regulation]
+        service: [soap-ehr, rest-portal, gateway, grpc-telemetry, graphql-dashboard, orchestrator]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -36,14 +36,14 @@ jobs:
         with:
           python-version: '3.11'
           cache: pip
-          cache-dependency-path: services/triage/requirements.txt
+          cache-dependency-path: services/ai-triage/requirements.txt
       - name: Service IA
-        working-directory: services/triage
+        working-directory: services/ai-triage
         run: |
           pip install -r requirements.txt
           python -m pytest tests -q
       - name: Scénarios du simulateur
-        working-directory: tools/capteurs
+        working-directory: tools/sensor-simulator
         run: python -m unittest test_scenarios -v
 
   web:
@@ -55,8 +55,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: facade/package-lock.json
-      - working-directory: facade
+          cache-dependency-path: web-client/package-lock.json
+      - working-directory: web-client
         run: |
           npm ci
           npm run build
@@ -69,11 +69,11 @@ jobs:
       - name: OpenAPI (Spectral)
         run: |
           echo 'extends: ["spectral:oas"]' > /tmp/spectral.yaml
-          npx --yes @stoplight/spectral-cli@6 lint contracts/guichet.openapi.yaml --ruleset /tmp/spectral.yaml --fail-severity=error
+          npx --yes @stoplight/spectral-cli@6 lint contracts/portal.openapi.yaml --ruleset /tmp/spectral.yaml --fail-severity=error
       - name: WSDL, XSD et exemples SOAP (xmllint)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libxml2-utils
-          cd contracts/registre && xmllint --noout registre.xsd registre.wsdl examples/*.xml
+          cd contracts/ehr && xmllint --noout ehr.xsd ehr.wsdl examples/*.xml
       - name: docker-compose.yml
         run: |
           cp .env.example .env

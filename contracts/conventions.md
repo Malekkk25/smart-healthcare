@@ -47,23 +47,23 @@ Ce fichier est le contrat « transverse » du projet. Toute modification doit ê
 ### Sécurité du service SOAP (WS-Security)
 
 - Le service SOAP exige un en-tête **WS-Security UsernameToken** avec mot de passe haché (`PasswordDigest` : `Base64(SHA-1(nonce + created + mot de passe))`), un `Nonce` et un `Created` (valides 5 minutes). Un en-tête rejoué (même nonce) est refusé par un SOAP Fault.
-- Compte de service unique `registre-client`, mot de passe `EHR_SERVICE_PASSWORD` du fichier `.env`.
+- Compte de service unique `ehr-client`, mot de passe `EHR_SERVICE_PASSWORD` du fichier `.env`.
 - **La Gateway** l'ajoute aux appels SOAP des utilisateurs déjà authentifiés par JWT (elle remplace tout en-tête de sécurité fourni par le client) ; **l'orchestrateur** l'ajoute à ses propres appels. Le navigateur ne détient aucun secret.
-- Le `GET /ws/registre?wsdl` reste libre. Le WSDL ne change pas : l'exigence est appliquée à l'exécution.
+- Le `GET /ws/ehr?wsdl` reste libre. Le WSDL ne change pas : l'exigence est appliquée à l'exécution.
 
 ## 4. Matrice d'accès à la Gateway
 
 | Route (préfixe `/api`) | PATIENT | MEDECIN | ADMIN |
 |---|---|---|---|
 | `POST /auth/login` | public | public | public |
-| `/portal/disponibilites` (GET) | oui | oui | oui |
-| `/portal/rendezvous/**` | oui (les siens) | oui | oui |
-| `/portal/assures/{id}` et `/ordonnances` | oui (le sien) | oui | oui (PUT inclus) |
-| `GET /portal/assures` (liste) | non | oui | oui |
-| `/portal/secours/vehicules`, `/portal/secours/**` | non | oui | oui |
-| `/registre/**` (SOAP, relais) | oui | oui | oui |
+| `/portal/slots` (GET) | oui | oui | oui |
+| `/portal/appointments/**` | oui (les siens) | oui | oui |
+| `/portal/patients/{id}` et `/prescriptions` | oui (le sien) | oui | oui (PUT inclus) |
+| `GET /portal/patients` (liste) | non | oui | oui |
+| `/portal/emergency/ambulances`, `/portal/emergency/**` | non | oui | oui |
+| `/soap-ehr/**` (SOAP, relais) | oui | oui | oui |
 | `/dashboard/**` (GraphQL, B) | non | oui | oui |
-| `/regulation/**` (workflows, B) | non | oui | oui |
+| `/orchestrator/**` (workflows, B) | non | oui | oui |
 
 La Gateway ne route que du HTTP et du WebSocket. Le navigateur ne parle jamais gRPC.
 
@@ -73,31 +73,31 @@ La Gateway ne route que du HTTP et du WebSocket. Le navigateur ne parle jamais g
 { "code": "RESSOURCE_INTROUVABLE", "message": "Aucun patient avec l'identifiant PAT-999999.", "correlationId": "3f6c1d5e-..." }
 ```
 
-Codes utilisés : `REQUETE_INVALIDE` (400), `NON_AUTHENTIFIE` (401), `ACCES_REFUSE` (403), `RESSOURCE_INTROUVABLE` (404), `CRENEAU_INDISPONIBLE` (409), `AUCUNE_RESSOURCE_DISPONIBLE` (409), `SERVICE_INDISPONIBLE` (503/504), `TROP_DE_REQUETES` (429, en-tête `Retry-After`), `ERREUR_INTERNE` (500). Les erreurs du service SOAP sont des SOAP Faults (`AssureInconnuFault`, `AffiliationExpireeFault`).
+Codes utilisés : `REQUETE_INVALIDE` (400), `NON_AUTHENTIFIE` (401), `ACCES_REFUSE` (403), `RESSOURCE_INTROUVABLE` (404), `CRENEAU_INDISPONIBLE` (409), `AUCUNE_RESSOURCE_DISPONIBLE` (409), `SERVICE_INDISPONIBLE` (503/504), `TROP_DE_REQUETES` (429, en-tête `Retry-After`), `ERREUR_INTERNE` (500). Les erreurs du service SOAP sont des SOAP Faults (`UnknownPatientFault`, `CoverageExpiredFault`).
 
 ## 6. Jeu de données de test
 
 - Source unique : `contracts/seed/patients.json` (20 patients, `PAT-000001` à `PAT-000020`). Régénéré par `generate_patients.py`, converti en SQL par `generate_sql.py`.
-- Les mêmes 20 identifiants existent dans `registre_db`, `guichet_db` et doivent exister dans le simulateur de capteurs et `veille_db`.
+- Les mêmes 20 identifiants existent dans `ehr_db`, `portal_db` et doivent exister dans le simulateur de capteurs et `telemetry_db`.
 - **Cas d'erreur volontaires côté SOAP** (pour tester le mode dégradé de l'orchestrateur) :
-  - `PAT-000010` et `PAT-000020` : droits CNAM **expirés** (fin au 30/06/2026) → `AffiliationExpireeFault`.
-  - Tout identifiant absent de la base (ex. `PAT-000099`) → `AssureInconnuFault`.
+  - `PAT-000010` et `PAT-000020` : droits CNAM **expirés** (fin au 30/06/2026) → `CoverageExpiredFault`.
+  - Tout identifiant absent de la base (ex. `PAT-000099`) → `UnknownPatientFault`.
 - Ambulances de démonstration : `AMB-01`, `AMB-02`, `AMB-03` disponibles, `AMB-04` hors service, `AMB-05` en intervention.
 
 ## 7. Ports et bases
 
 | Composant | Port | Base |
 |---|---|---|
-| facade | 3000 | |
-| passerelle | 8080 | |
-| registre | 8081 | `registre_db` |
-| guichet | 8082 | `guichet_db` |
-| vigie | 8083 | |
-| regulation | 8085 | `regulation_db` |
+| web-client | 3000 | |
+| gateway | 8080 | |
+| soap-ehr | 8081 | `ehr_db` |
+| rest-portal | 8082 | `portal_db` |
+| graphql-dashboard | 8083 | |
+| orchestrator | 8085 | `workflow_db` |
 | triage | 8086 | |
-| veille | 9090 | `veille_db` |
+| grpc-telemetry | 9090 | `telemetry_db` |
 
-Entre conteneurs, on utilise le nom du service Docker (ex. `http://guichet:8082`), jamais `localhost`.
+Entre conteneurs, on utilise le nom du service Docker (ex. `http://rest-portal:8082`), jamais `localhost`.
 
 ## 8. Git
 

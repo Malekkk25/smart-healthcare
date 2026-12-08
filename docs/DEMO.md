@@ -26,13 +26,13 @@ Ouvrir deux fenêtres de navigateur sur <http://localhost:3000> :
 | Temps | Action | Ce que l'on voit | Ce que l'on explique |
 |---|---|---|---|
 | 0:00 | Présenter la fenêtre « Alertes en direct » : « Flux : connecté, aucune alerte » | Le point vert de connexion | 4 services (SOAP, REST, GraphQL, gRPC), 1 gateway, 1 orchestrateur, reliés par des contrats |
-| 0:30 | Dans le terminal : `docker compose --profile demo run --rm capteurs --host veille:9090 --scenario PAT-000004:crise_cardiaque --speed 3 --duration 60` | Les mesures défilent : pouls en hausse, tension et SpO2 en baisse | Le simulateur est un script Python qui envoie un flux gRPC ; le score **NEWS2** est calculé à la volée côté serveur |
+| 0:30 | Dans le terminal : `docker compose --profile demo run --rm sensor-simulator --host grpc-telemetry:9090 --scenario PAT-000004:crise_cardiaque --speed 3 --duration 60` | Les mesures défilent : pouls en hausse, tension et SpO2 en baisse | Le simulateur est un script Python qui envoie un flux gRPC ; le score **NEWS2** est calculé à la volée côté serveur |
 | 1:00 | Regarder la fenêtre du médecin | Une alerte **élevée** apparaît toute seule, puis une alerte **critique** (sans rafraîchir la page) | Subscription GraphQL par WebSocket ; le dédoublonnage évite d'envoyer 40 alertes pour une même crise |
 | 1:30 | Basculer sur la fenêtre admin « Interventions » | Une intervention apparaît et ses **4 étapes** passent au vert en direct | L'orchestrateur : alerte → droits (SOAP) → prise en charge (REST) → fiche (GraphQL + IA), suivi en SSE |
 | 2:30 | Fenêtre du médecin : cliquer sur la patiente dans l'alerte | La **fiche enrichie** : constantes, alertes ouvertes, ordonnances, dernière intervention avec le résumé et le niveau de risque | Une seule requête GraphQL assemble profil (REST), constantes et alertes (gRPC) ; le résumé vient du service IA, avec un repli sans modèle |
 | 3:00 | Page « Carte » (médecin ou admin) | L'ambulance affectée se déplace vers le domicile de la patiente (temps accéléré), avec « arrivée dans N min » | Choix de l'ambulance la plus proche, délai estimé, libération automatique ; le domicile est simulé |
-| 3:30 | **Panne** : `docker compose stop registre`, puis relancer le simulateur sur `PAT-000002:detresse_respiratoire` | L'étape « Droits » passe en **mode dégradé**, les secours partent quand même | « La couverture d'assurance ne bloque jamais l'envoi des secours » |
-| 4:15 | `docker compose start registre` | Environ 20 secondes plus tard, l'étape « Droits » repasse en **réussie** (« vérifié après coup ») | Disjoncteur, essais, rejeu automatique |
+| 3:30 | **Panne** : `docker compose stop soap-ehr`, puis relancer le simulateur sur `PAT-000002:detresse_respiratoire` | L'étape « Droits » passe en **mode dégradé**, les secours partent quand même | « La couverture d'assurance ne bloque jamais l'envoi des secours » |
+| 4:15 | `docker compose start soap-ehr` | Environ 20 secondes plus tard, l'étape « Droits » repasse en **réussie** (« vérifié après coup ») | Disjoncteur, essais, rejeu automatique |
 | 4:45 | (facultatif) Grafana : tableau « Nabd - services » | Requêtes, erreurs 5xx, latence | Observabilité : correlation-id dans les logs et métriques Prometheus |
 | 5:00 | Conclusion | | Les services de A et de B ne partagent que des contrats ; chaque panne est absorbée par un repli |
 

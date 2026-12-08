@@ -25,10 +25,10 @@ Voir [`ARCHITECTURE.md`](ARCHITECTURE.md) pour les schémas et [`DEMO.md`](DEMO.
 | Composant | Port | Contenu |
 |---|---|---|
 | Gateway | 8080 | JWT (patient, médecin, admin), matrice de rôles, accès limité aux données du patient, correlation-id, CORS, limitation de débit, journal d'audit, erreurs au format commun |
-| SOAP `registre` | 8081 | 4 opérations (droits, feuille de soins, historique, comparaison de garanties), 2 SOAP Faults, code généré depuis le WSDL, **WS-Security UsernameToken** |
-| REST `guichet` | 8082 | rendez-vous (CRUD), créneaux, patients, ordonnances, ambulances, envoi d'urgence idempotent, lien de visio Jitsi, vue FHIR en lecture seule |
-| GraphQL `vigie` | 8083 | `patientsSuivis(filtre)`, `dossierClinique(id)`, `alerts`, subscription `alerteDeclenchee` ; erreurs partielles ciblées |
-| gRPC `veille` | 9090 | `TransmettreReleves`, `SurveillerAlertes`, lectures ; score **NEWS2**, seuils absolus, tendance, dédoublonnage, fermeture automatique |
+| SOAP `soap-ehr` | 8081 | 4 opérations (droits, feuille de soins, historique, comparaison de garanties), 2 SOAP Faults, code généré depuis le WSDL, **WS-Security UsernameToken** |
+| REST `rest-portal` | 8082 | rendez-vous (CRUD), créneaux, patients, ordonnances, ambulances, envoi d'urgence idempotent, lien de visio Jitsi, vue FHIR en lecture seule |
+| GraphQL `graphql-dashboard` | 8083 | `patients(filtre)`, `patient(id)`, `alerts`, subscription `alertCreated` ; erreurs partielles ciblées |
+| gRPC `grpc-telemetry` | 9090 | `StreamVitals`, `SubscribeAlerts`, lectures ; score **NEWS2**, seuils absolus, tendance, dédoublonnage, fermeture automatique |
 | Orchestrateur | 8085 | workflow en 4 étapes avec replis, disjoncteurs, rejeu différé, compensation, journal, SSE |
 | IA `triage` | 8086 | score de risque déterministe + résumé (modèle de langage optionnel, repli sur un modèle de phrases) |
 | Simulateur de capteurs | | 4 scénarios reproductibles (normal, crise cardiaque, détresse respiratoire, chute) |
@@ -39,12 +39,12 @@ Voir [`ARCHITECTURE.md`](ARCHITECTURE.md) pour les schémas et [`DEMO.md`](DEMO.
 
 | Innovation | Statut | Où |
 |---|---|---|
-| Score NEWS2 et tendance (dégradation progressive) | fait | `veille` : `News2.java`, `BaremeDeSignaux.java` |
-| Simulateur de capteurs à scénarios | fait | `tools/capteurs` |
+| Score NEWS2 et tendance (dégradation progressive) | fait | `grpc-telemetry` : `News2.java`, `AlertPolicy.java` |
+| Simulateur de capteurs à scénarios | fait | `tools/sensor-simulator` |
 | Temps réel jusqu'au navigateur (subscription GraphQL, SSE) | fait | `Alertes.jsx`, `Interventions.jsx` |
-| Orchestration résiliente (saga, reprises, mode dégradé) | fait | `ProtocoleUrgence.java` |
+| Orchestration résiliente (saga, reprises, mode dégradé) | fait | `InterventionEngine.java` |
 | Sécurité par rôles (JWT, journal d'audit) | fait | Gateway |
-| WS-Security (UsernameToken) sur le SOAP | fait : mot de passe haché, nonce, date, rejeu refusé | `WsConfig.java` (serveur), `SceauRegistreInjecteur.java` (Gateway), `EnteteWsse.java` (orchestrateur) |
+| WS-Security (UsernameToken) sur le SOAP | fait : mot de passe haché, nonce, date, rejeu refusé | `WsConfig.java` (serveur), `SoapSecurityInjector.java` (Gateway), `WsSecurityHeader.java` (orchestrateur) |
 | REST inspiré de FHIR | fait (lecture seule) | `FhirController.java` |
 | Téléconsultation (lien Jitsi) | fait | champ `visioUrl` des rendez-vous |
 | Résumé IA de la fiche d'intervention | fait ; **modèle de langage non testé de bout en bout** (aucune clé d'API dans le dépôt) | `triage` |
@@ -70,7 +70,7 @@ Voir [`ARCHITECTURE.md`](ARCHITECTURE.md) pour les schémas et [`DEMO.md`](DEMO.
 | Bout en bout, partie A | `tools/smoke-test-a.sh` : sécurité, rôles, REST, FHIR, SOAP et WS-Security, urgences, erreurs | 75 vérifications |
 | Bout en bout, chaîne d'urgence | `tools/smoke-test-b.sh` : capteurs → alerte → 4 étapes → fiche chez le médecin, idempotence, SSE, métriques | 31 vérifications |
 | Résilience | `tools/chaos-demo.sh` : coupe réellement le SOAP, le GraphQL, le service IA puis le REST pendant une intervention | 20 vérifications |
-| Contrat | `guichet.openapi.yaml` validé par Spectral ; WSDL et exemples validés par `xmllint` | 0 erreur |
+| Contrat | `portal.openapi.yaml` validé par Spectral ; WSDL et exemples validés par `xmllint` | 0 erreur |
 | Intégration continue | `.github/workflows/ci.yml` : tests de tous les services, build du client, contrats, docker-compose | écrite et validée en syntaxe ; **pas encore exécutée sur GitHub** |
 
 Ces tests ont trouvé des défauts réels, corrigés :
@@ -84,7 +84,7 @@ Ces tests ont trouvé des défauts réels, corrigés :
 
 | Limite | Détail |
 |---|---|
-| WS-Security | un seul compte de service (`registre-client`), mot de passe dans `.env`, partagé par le SOAP, la Gateway et l'orchestrateur ; pas de signature ni de chiffrement des messages (le haché protège le mot de passe, pas le contenu), pas de TLS. L'accès direct au SOAP (port 8081) exige l'en-tête ; le WSDL reste libre. |
+| WS-Security | un seul compte de service (`ehr-client`), mot de passe dans `.env`, partagé par le SOAP, la Gateway et l'orchestrateur ; pas de signature ni de chiffrement des messages (le haché protège le mot de passe, pas le contenu), pas de TLS. L'accès direct au SOAP (port 8081) exige l'en-tête ; le WSDL reste libre. |
 | Carte d'ambulance | schéma sans fond de carte (hors ligne) ; la position de l'ambulance est interpolée côté client entre sa base et le domicile du patient, ce n'est pas un suivi GPS. |
 | Modèle de langage | le résumé par un LLM est codé (clé `ANTHROPIC_API_KEY`) et testé avec un faux serveur, mais **pas avec le vrai service**. Sans clé, le modèle de phrases est utilisé. Activer le LLM envoie la fiche du patient à un service externe : à réserver aux données de test. |
 | Domicile du patient | le jeu de données n'a pas d'adresse : le domicile utilisé pour choisir l'ambulance est **simulé** (stable par patient, Grand Tunis). |
@@ -98,15 +98,15 @@ Ces tests ont trouvé des défauts réels, corrigés :
 
 | Partie | Responsable | Livrables |
 |---|---|---|
-| Socle, SOAP, REST, Gateway, client web (partie A) | personne A | `registre.wsdl`, `guichet.openapi.yaml`, services, Gateway, client, bonus FHIR / Jitsi / observabilité |
-| Contrats de la partie B | personne B (Nour) | `veille.proto`, `vigie.graphql`, `regulation-api.md` (fusionnés dans `master`) |
+| Socle, SOAP, REST, Gateway, client web (partie A) | personne A | `ehr.wsdl`, `portal.openapi.yaml`, services, Gateway, client, bonus FHIR / Jitsi / observabilité |
+| Contrats de la partie B | personne B (Nour) | `telemetry.proto`, `dashboard.graphql`, `workflow-api.md` (fusionnés dans `master`) |
 | Services de la partie B | écrits à la demande de A sur la branche `feat/partie-b-complete`, d'après les contrats de Nour | gRPC, GraphQL, orchestrateur, IA, simulateur |
 
 **Relecture par B (à faire avant fusion dans `master`)** : la partie B a été implémentée sans que Nour la voie. Points à lui faire valider :
 
-1. `contracts/regulation-api.md` : j'y ai **ajouté** des champs facultatifs (`dossier`, `ambulanceId`, `etaMinutes`, `appointmentId`, `severity`, `news2Score`, `reason`) et deux routes (`/journal`, `/cancel`). Rien n'a été retiré ni renommé.
-2. Seuils de gravité NEWS2 (`BaremeDeSignaux.java`) : total ≥ 7 critique, 5-6 élevé, un seul paramètre à 3 moyen, seuils absolus (SpO2 < 90 %, pouls > 140 ou < 40, PAS < 85), chute = au moins élevé, tendance = hausse d'au moins 2 points sur 5 mesures.
-3. Déclenchement du workflow : alertes de gravité `CRITIQUE` uniquement (paramètre `regulation.trigger-severity`).
+1. `contracts/workflow-api.md` : j'y ai **ajouté** des champs facultatifs (`dossier`, `ambulanceId`, `etaMinutes`, `appointmentId`, `severity`, `news2Score`, `reason`) et deux routes (`/journal`, `/cancel`). Rien n'a été retiré ni renommé.
+2. Seuils de gravité NEWS2 (`AlertPolicy.java`) : total ≥ 7 critique, 5-6 élevé, un seul paramètre à 3 moyen, seuils absolus (SpO2 < 90 %, pouls > 140 ou < 40, PAS < 85), chute = au moins élevé, tendance = hausse d'au moins 2 points sur 5 mesures.
+3. Déclenchement du workflow : alertes de gravité `CRITIQUE` uniquement (paramètre `orchestrator.trigger-severity`).
 4. Le fichier `docs/RAPPORT_PERSONNE_B.md` décrit le cahier des charges suivi.
 
 ## 8. Lancer et vérifier

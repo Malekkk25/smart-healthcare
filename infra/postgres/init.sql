@@ -1,4 +1,4 @@
-CREATE DATABASE registre_db;
-CREATE DATABASE guichet_db;
-CREATE DATABASE veille_db;
-CREATE DATABASE regulation_db;
+CREATE DATABASE ehr_db;
+CREATE DATABASE portal_db;
+CREATE DATABASE telemetry_db;
+CREATE DATABASE workflow_db;

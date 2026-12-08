@@ -3,31 +3,31 @@ global:
   scrape_interval: 10s
 
 scrape_configs:
-  - job_name: passerelle
+  - job_name: gateway
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["passerelle:8080"]
-  - job_name: guichet
+      - targets: ["gateway:8080"]
+  - job_name: rest-portal
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["guichet:8082"]
-  - job_name: registre
+      - targets: ["rest-portal:8082"]
+  - job_name: soap-ehr
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["registre:8081"]
-  - job_name: veille
+      - targets: ["soap-ehr:8081"]
+  - job_name: grpc-telemetry
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["veille:9092"]
-  - job_name: vigie
+      - targets: ["grpc-telemetry:9092"]
+  - job_name: graphql-dashboard
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["vigie:8083"]
-  - job_name: regulation
+      - targets: ["graphql-dashboard:8083"]
+  - job_name: orchestrator
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["regulation:8085"]
-  - job_name: triage
+      - targets: ["orchestrator:8085"]
+  - job_name: ai-triage
     metrics_path: /metrics
     static_configs:
-      - targets: ["triage:8086"]
+      - targets: ["ai-triage:8086"]

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ehr="http://nabd.tn/ehr">
+  <soapenv:Body>
+    <ehr:submitClaimResponse>
+      <ehr:numeroFeuille>FS-2026-000123</ehr:numeroFeuille>
+      <ehr:montantRembourse>28.000</ehr:montantRembourse>
+      <ehr:statut>EMISE</ehr:statut>
+    </ehr:submitClaimResponse>
+  </soapenv:Body>
+</soapenv:Envelope>

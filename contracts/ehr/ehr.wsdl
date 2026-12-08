@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions name="EhrService"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="http://nabd.tn/ehr"
+    targetNamespace="http://nabd.tn/ehr">
+
+  <wsdl:documentation>Service Dossier patient et facturation assurance (SOAP 1.1, document/literal).</wsdl:documentation>
+
+  <wsdl:types>
+    <xs:schema targetNamespace="http://nabd.tn/ehr" elementFormDefault="qualified">
+      <xs:include schemaLocation="ehr.xsd"/>
+    </xs:schema>
+  </wsdl:types>
+
+  <!-- Messages -->
+  <wsdl:message name="checkCoverageRequest"><wsdl:part name="parameters" element="tns:checkCoverageRequest"/></wsdl:message>
+  <wsdl:message name="checkCoverageResponse"><wsdl:part name="parameters" element="tns:checkCoverageResponse"/></wsdl:message>
+  <wsdl:message name="submitClaimRequest"><wsdl:part name="parameters" element="tns:submitClaimRequest"/></wsdl:message>
+  <wsdl:message name="submitClaimResponse"><wsdl:part name="parameters" element="tns:submitClaimResponse"/></wsdl:message>
+  <wsdl:message name="getCareHistoryRequest"><wsdl:part name="parameters" element="tns:getCareHistoryRequest"/></wsdl:message>
+  <wsdl:message name="getCareHistoryResponse"><wsdl:part name="parameters" element="tns:getCareHistoryResponse"/></wsdl:message>
+  <wsdl:message name="compareBenefitsRequest"><wsdl:part name="parameters" element="tns:compareBenefitsRequest"/></wsdl:message>
+  <wsdl:message name="compareBenefitsResponse"><wsdl:part name="parameters" element="tns:compareBenefitsResponse"/></wsdl:message>
+  <wsdl:message name="UnknownPatientFault"><wsdl:part name="fault" element="tns:UnknownPatientFault"/></wsdl:message>
+  <wsdl:message name="CoverageExpiredFault"><wsdl:part name="fault" element="tns:CoverageExpiredFault"/></wsdl:message>
+
+  <!-- Port type -->
+  <wsdl:portType name="EhrPortType">
+    <wsdl:operation name="checkCoverage">
+      <wsdl:input message="tns:checkCoverageRequest"/>
+      <wsdl:output message="tns:checkCoverageResponse"/>
+      <wsdl:fault name="UnknownPatientFault" message="tns:UnknownPatientFault"/>
+      <wsdl:fault name="CoverageExpiredFault" message="tns:CoverageExpiredFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="submitClaim">
+      <wsdl:input message="tns:submitClaimRequest"/>
+      <wsdl:output message="tns:submitClaimResponse"/>
+      <wsdl:fault name="UnknownPatientFault" message="tns:UnknownPatientFault"/>
+      <wsdl:fault name="CoverageExpiredFault" message="tns:CoverageExpiredFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="getCareHistory">
+      <wsdl:input message="tns:getCareHistoryRequest"/>
+      <wsdl:output message="tns:getCareHistoryResponse"/>
+      <wsdl:fault name="UnknownPatientFault" message="tns:UnknownPatientFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="compareBenefits">
+      <wsdl:input message="tns:compareBenefitsRequest"/>
+      <wsdl:output message="tns:compareBenefitsResponse"/>
+      <wsdl:fault name="UnknownPatientFault" message="tns:UnknownPatientFault"/>
+      <wsdl:fault name="CoverageExpiredFault" message="tns:CoverageExpiredFault"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <!-- Binding SOAP 1.1 document/literal -->
+  <wsdl:binding name="EhrBinding" type="tns:EhrPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+
+    <wsdl:operation name="checkCoverage">
+      <soap:operation soapAction="http://nabd.tn/ehr/checkCoverage"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="UnknownPatientFault"><soap:fault name="UnknownPatientFault" use="literal"/></wsdl:fault>
+      <wsdl:fault name="CoverageExpiredFault"><soap:fault name="CoverageExpiredFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+
+    <wsdl:operation name="submitClaim">
+      <soap:operation soapAction="http://nabd.tn/ehr/submitClaim"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="UnknownPatientFault"><soap:fault name="UnknownPatientFault" use="literal"/></wsdl:fault>
+      <wsdl:fault name="CoverageExpiredFault"><soap:fault name="CoverageExpiredFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+
+    <wsdl:operation name="getCareHistory">
+      <soap:operation soapAction="http://nabd.tn/ehr/getCareHistory"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="UnknownPatientFault"><soap:fault name="UnknownPatientFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+
+    <wsdl:operation name="compareBenefits">
+      <soap:operation soapAction="http://nabd.tn/ehr/compareBenefits"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="UnknownPatientFault"><soap:fault name="UnknownPatientFault" use="literal"/></wsdl:fault>
+      <wsdl:fault name="CoverageExpiredFault"><soap:fault name="CoverageExpiredFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <!-- Service -->
+  <wsdl:service name="EhrService">
+    <wsdl:port name="EhrPort" binding="tns:EhrBinding">
+      <soap:address location="http://localhost:8081/ws/ehr"/>
+    </wsdl:port>
+  </wsdl:service>
+
+</wsdl:definitions>
