@@ -22,8 +22,8 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import tn.nabd.orchestrator.Model.Step;
 import tn.nabd.orchestrator.Model.Intervention;
 import tn.nabd.orchestrator.Ports.DispatchOutcome;
-import tn.nabd.orchestrator.Ports.DossierPort;
-import tn.nabd.orchestrator.Ports.DroitsOutcome;
+import tn.nabd.orchestrator.Ports.RecordPort;
+import tn.nabd.orchestrator.Ports.CoverageOutcome;
 import tn.nabd.orchestrator.Ports.EhrPort;
 import tn.nabd.orchestrator.Ports.NoResourceException;
 import tn.nabd.orchestrator.Ports.PortalPort;
@@ -39,17 +39,17 @@ class InterventionEngineTest {
     // ------------------------------------------------------------------ doublures des services appelés
 
     static class FakeEhr implements EhrPort {
-        Supplier<DroitsOutcome> behaviour = () -> new DroitsOutcome(true, 80, "ok", null, null);
+        Supplier<CoverageOutcome> behaviour = () -> new CoverageOutcome(true, 80, "ok", null, null);
         final AtomicInteger calls = new AtomicInteger();
 
         @Override
-        public DroitsOutcome verifierDroits(String patientId, String acte, String cid) {
+        public CoverageOutcome checkCoverage(String patientId, String acte, String cid) {
             calls.incrementAndGet();
             return behaviour.get();
         }
 
         @Override
-        public int compterActes(String patientId, String cid) {
+        public int countActs(String patientId, String cid) {
             return 3;
         }
     }
@@ -77,7 +77,7 @@ class InterventionEngineTest {
         }
     }
 
-    static class FakeDossier implements DossierPort {
+    static class FakeRecord implements RecordPort {
         Supplier<Map<String, Object>> behaviour = () -> Map.of("id", "PAT-000004", "nom", "Bouzid", "prenom", "Sarra",
                 "service", "cardiologie", "pathologie", "Arythmie");
 
@@ -106,7 +106,7 @@ class InterventionEngineTest {
     private InterventionRepository repo;
     private FakeEhr ehr;
     private FakePortal portal;
-    private FakeDossier dossier;
+    private FakeRecord dossier;
     private FakeTriage triage;
     private InterventionEngine engine;
 
@@ -118,7 +118,7 @@ class InterventionEngineTest {
         repo = new InterventionRepository(new JdbcTemplate(ds), new ObjectMapper());
         ehr = new FakeEhr();
         portal = new FakePortal();
-        dossier = new FakeDossier();
+        dossier = new FakeRecord();
         triage = new FakeTriage();
         engine = new InterventionEngine(repo, new EventHub(), ehr, portal, dossier, triage,
                 new InterventionEngine.Settings("C", 3, 1, 0, 5), Runnable::run, new SimpleMeterRegistry());
@@ -182,7 +182,7 @@ class InterventionEngineTest {
     void lesDroitsSontVerifiesApresCoupQuandLeSoapRevient() {
         ehr.behaviour = () -> { throw panne(); };
         Intervention w = demarrer("alert-1");
-        ehr.behaviour = () -> new DroitsOutcome(true, 50, "ok", null, null);
+        ehr.behaviour = () -> new CoverageOutcome(true, 50, "ok", null, null);
         engine.processDue();
         w = recharger(w);
         assertEquals("SUCCEEDED", etape(w, "COVERAGE").status());
@@ -193,7 +193,7 @@ class InterventionEngineTest {
 
     @Test
     void unFaultSoapDeDroitsExpiresEstUnResultatPasUnePanne() {
-        ehr.behaviour = () -> new DroitsOutcome(false, null, null, "CoverageExpiredFault", "Les droits CNAM du patient ont expiré");
+        ehr.behaviour = () -> new CoverageOutcome(false, null, null, "CoverageExpiredFault", "Les droits CNAM du patient ont expiré");
         Intervention w = recharger(demarrer("alert-1"));
         assertEquals("SUCCEEDED", etape(w, "COVERAGE").status());
         assertEquals("droits CNAM expirés : facturation à régulariser", etape(w, "COVERAGE").detail());

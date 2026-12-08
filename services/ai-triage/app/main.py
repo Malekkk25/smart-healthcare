@@ -9,8 +9,8 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
-from .scoring import score_risque
-from .summary import resumer
+from .scoring import risk_score
+from .summary import summarize
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(correlation)s] %(message)s")
 
@@ -50,8 +50,8 @@ def triage(fiche: dict[str, Any]):
     """Entrée : la fiche de l'orchestrateur {alerte, intervention, patient}.
     Sortie : {riskScore, riskLevel, summary, source, facteurs}. Ne renvoie jamais d'erreur à cause du modèle."""
     with DUREE.time():
-        score = score_risque(fiche)
-        texte, source = resumer(fiche, score)
+        score = risk_score(fiche)
+        texte, source = summarize(fiche, score)
     TRIAGES.labels(source).inc()
     log.info("triage : score %s (%s), résumé par %s", score["riskScore"], score["riskLevel"], source)
     return {"riskScore": score["riskScore"], "riskLevel": score["riskLevel"], "summary": texte,

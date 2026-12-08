@@ -17,7 +17,7 @@ DEFAULT_MODEL = "claude-haiku-5-5"
 TIMEOUT_SECONDS = 5.0
 
 
-def resume_modele(fiche: dict[str, Any], score: dict[str, Any]) -> str:
+def template_summary(fiche: dict[str, Any], score: dict[str, Any]) -> str:
     """Résumé en phrases, généré sans modèle de langage (toujours disponible)."""
     alerte = fiche.get("alerte") or {}
     patient = fiche.get("patient") or {}
@@ -50,7 +50,7 @@ def resume_modele(fiche: dict[str, Any], score: dict[str, Any]) -> str:
     return " ".join(phrases)
 
 
-def resume_llm(fiche: dict[str, Any], score: dict[str, Any], client: httpx.Client | None = None) -> str | None:
+def llm_summary(fiche: dict[str, Any], score: dict[str, Any], client: httpx.Client | None = None) -> str | None:
     """Résumé par le modèle de langage. None si aucune clé n'est configurée. Lève une exception en cas d'échec."""
     cle = os.environ.get("ANTHROPIC_API_KEY")
     if not cle:
@@ -76,12 +76,12 @@ def resume_llm(fiche: dict[str, Any], score: dict[str, Any], client: httpx.Clien
     return texte
 
 
-def resumer(fiche: dict[str, Any], score: dict[str, Any]) -> tuple[str, str]:
+def summarize(fiche: dict[str, Any], score: dict[str, Any]) -> tuple[str, str]:
     """(résumé, source) : « llm » si le modèle a répondu, « modele-de-phrases » sinon."""
     try:
-        texte = resume_llm(fiche, score)
+        texte = llm_summary(fiche, score)
         if texte:
             return texte, "llm"
     except Exception as e:  # réseau, délai, quota, réponse invalide : on ne bloque jamais le médecin
         log.warning("résumé par le modèle indisponible (%s), texte de repli utilisé", e)
-    return resume_modele(fiche, score), "modele-de-phrases"
+    return template_summary(fiche, score), "modele-de-phrases"

@@ -41,21 +41,21 @@ public class GatewayErrorHandler implements ErrorWebExceptionHandler {
         if (ex instanceof ResponseStatusException rse) {
             int code = rse.getStatusCode().value();
             if (code == 404) {
-                return ApiErrors.ecrire(exchange, HttpStatus.NOT_FOUND, "RESSOURCE_INTROUVABLE", "Route inconnue.");
+                return ApiErrors.write(exchange, HttpStatus.NOT_FOUND, "RESSOURCE_INTROUVABLE", "Route inconnue.");
             }
             if (code == 502 || code == 503 || code == 504) {
                 return service(exchange, HttpStatus.valueOf(code), "Service indisponible.", ex);
             }
-            return ApiErrors.ecrire(exchange, rse.getStatusCode(), "REQUETE_INVALIDE",
+            return ApiErrors.write(exchange, rse.getStatusCode(), "REQUETE_INVALIDE",
                     rse.getReason() != null ? rse.getReason() : "Requête invalide.");
         }
         log.error("Erreur inattendue dans la gateway", ex);
-        return ApiErrors.ecrire(exchange, HttpStatus.INTERNAL_SERVER_ERROR, "ERREUR_INTERNE",
+        return ApiErrors.write(exchange, HttpStatus.INTERNAL_SERVER_ERROR, "ERREUR_INTERNE",
                 "Erreur interne de la gateway.");
     }
 
     private Mono<Void> service(ServerWebExchange exchange, HttpStatus status, String message, Throwable ex) {
         log.warn("{} correlationId={} : {}", message, ApiErrors.correlationId(exchange), ex.toString());
-        return ApiErrors.ecrire(exchange, status, "SERVICE_INDISPONIBLE", message);
+        return ApiErrors.write(exchange, status, "SERVICE_INDISPONIBLE", message);
     }
 }

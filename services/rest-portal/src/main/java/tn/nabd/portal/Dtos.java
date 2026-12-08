@@ -18,16 +18,16 @@ public final class Dtos {
 
     public static final String PATIENT_ID_REGEX = "^PAT-[0-9]{6}$";
 
-    public record Creneau(String id, String doctorId, Instant debut, Instant fin, boolean urgence) {}
+    public record Slot(String id, String doctorId, Instant debut, Instant fin, boolean urgence) {}
 
-    public record RendezVousCreation(
+    public record AppointmentRequest(
             @NotBlank @Pattern(regexp = PATIENT_ID_REGEX, message = "format attendu PAT-000123") String patientId,
             @NotBlank String slotId,
             String motif) {}
 
-    public record RendezVousModification(String slotId, String motif) {}
+    public record AppointmentUpdate(String slotId, String motif) {}
 
-    public record RendezVous(String id, String patientId, String slotId, String doctorId, Instant debut, String motif,
+    public record Appointment(String id, String patientId, String slotId, String doctorId, Instant debut, String motif,
                              String statut,
                              @JsonInclude(JsonInclude.Include.NON_NULL) String visioUrl) {}
 
@@ -46,10 +46,10 @@ public final class Dtos {
             String service,
             String pathologie) {}
 
-    public record Medicament(String nom, String posologie, Integer dureeJours) {}
+    public record Medication(String nom, String posologie, Integer dureeJours) {}
 
     public record Prescription(String id, String patientId, String doctorId, LocalDate date,
-                             List<Medicament> medicaments) {}
+                             List<Medication> medicaments) {}
 
     public record Position(
             @NotNull @DecimalMin("-90") @DecimalMax("90") Double latitude,
@@ -57,19 +57,19 @@ public final class Dtos {
 
     public record Ambulance(String id, String statut, Position position) {}
 
-    public record Localisation(
+    public record Location(
             @NotNull @DecimalMin("-90") @DecimalMax("90") Double latitude,
             @NotNull @DecimalMin("-180") @DecimalMax("180") Double longitude,
             String adresse) {}
 
-    public record UrgenceDemande(
+    public record EmergencyRequest(
             @NotBlank @Pattern(regexp = PATIENT_ID_REGEX, message = "format attendu PAT-000123") String patientId,
             @NotBlank String alertId,
             @NotBlank @Pattern(regexp = "FAIBLE|MOYENNE|ELEVEE|CRITIQUE",
                     message = "FAIBLE, MOYENNE, ELEVEE ou CRITIQUE") String severity,
-            @NotNull @Valid Localisation location) {}
+            @NotNull @Valid Location location) {}
 
-    public record UrgenceReponse(
+    public record EmergencyResponse(
             String dispatchId,
             String ambulanceId,
             Integer etaMinutes,

@@ -13,7 +13,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import tn.nabd.orchestrator.OrchestratorProperties;
-import tn.nabd.orchestrator.Ports.DroitsOutcome;
+import tn.nabd.orchestrator.Ports.CoverageOutcome;
 import tn.nabd.orchestrator.Ports.EhrPort;
 import tn.nabd.orchestrator.Ports.RefusedException;
 import tn.nabd.orchestrator.Ports.ServiceUnavailableException;
@@ -44,20 +44,20 @@ public class SoapEhrClient implements EhrPort {
     }
 
     @Override
-    public DroitsOutcome verifierDroits(String patientId, String codeActe, String correlationId) {
+    public CoverageOutcome checkCoverage(String patientId, String codeActe, String correlationId) {
         check(patientId, codeActe);
         Raw raw = call("checkCoverage",
                 "<ehr:patientId>" + patientId + "</ehr:patientId><ehr:codeActe>" + codeActe + "</ehr:codeActe>", correlationId);
         Document doc = parse(raw.body());
-        DroitsOutcome fault = fault(doc);
+        CoverageOutcome fault = fault(doc);
         if (fault != null) return fault;
         if (raw.status() != 200) throw new ServiceUnavailableException("SOAP : HTTP " + raw.status(), null);
-        return new DroitsOutcome("true".equals(text(doc, "droitsOuverts")),
+        return new CoverageOutcome("true".equals(text(doc, "droitsOuverts")),
                 parseInt(text(doc, "tauxRemboursement")), text(doc, "motif"), null, null);
     }
 
     @Override
-    public int compterActes(String patientId, String correlationId) {
+    public int countActs(String patientId, String correlationId) {
         check(patientId, "C");
         Raw raw = call("getCareHistory", "<ehr:patientId>" + patientId + "</ehr:patientId>", correlationId);
         Document doc = parse(raw.body());
@@ -113,7 +113,7 @@ public class SoapEhrClient implements EhrPort {
     }
 
     /** Un Fault dont le détail est UnknownPatientFault ou CoverageExpiredFault est un résultat métier ; tout autre Fault est une panne. */
-    private static DroitsOutcome fault(Document doc) {
+    private static CoverageOutcome fault(Document doc) {
         var faults = doc.getElementsByTagNameNS("*", "Fault");
         if (faults.getLength() == 0) return null;
         Element fault = (Element) faults.item(0);
@@ -124,7 +124,7 @@ public class SoapEhrClient implements EhrPort {
                     String message = null;
                     var m = e.getElementsByTagNameNS(NS, "message");
                     if (m.getLength() > 0) message = m.item(0).getTextContent();
-                    return new DroitsOutcome(false, null, null, e.getLocalName(), message);
+                    return new CoverageOutcome(false, null, null, e.getLocalName(), message);
                 }
             }
         }

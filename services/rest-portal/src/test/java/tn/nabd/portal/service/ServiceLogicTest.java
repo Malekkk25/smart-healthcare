@@ -36,19 +36,19 @@ class ServiceLogicTest {
 
     @Test
     void lienVisioEstStablePourUnMemeRendezVous() {
-        assertEquals(service("sel").lienVisio("APT-2026-000001"), service("sel").lienVisio("APT-2026-000001"));
+        assertEquals(service("sel").videoLink("APT-2026-000001"), service("sel").videoLink("APT-2026-000001"));
     }
 
     @Test
     void lienVisioNeRevelePasLIdentifiantDuRendezVous() {
-        String lien = service("sel").lienVisio("APT-2026-000001");
+        String lien = service("sel").videoLink("APT-2026-000001");
         assertTrue(lien.startsWith("https://meet.jit.si/Nabd-"));
         assertTrue(!lien.contains("APT") && !lien.contains("000001"));
     }
 
     @Test
     void lienVisioDependDuRendezVousEtDuSel() {
-        assertNotEquals(service("sel").lienVisio("APT-2026-000001"), service("sel").lienVisio("APT-2026-000002"));
-        assertNotEquals(service("sel").lienVisio("APT-2026-000001"), service("autre").lienVisio("APT-2026-000001"));
+        assertNotEquals(service("sel").videoLink("APT-2026-000001"), service("sel").videoLink("APT-2026-000002"));
+        assertNotEquals(service("sel").videoLink("APT-2026-000001"), service("autre").videoLink("APT-2026-000001"));
     }
 }

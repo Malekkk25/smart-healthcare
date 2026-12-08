@@ -21,7 +21,7 @@ public final class Model {
     /**
      * Statuts : RUNNING, COMPLETED, DEGRADED, FAILED.
      * latitude et longitude = domicile du patient (simulé, voir HomeLocation).
-     * dossier = fiche d'intervention (profil, constantes, alertes, treatment, résumé IA), absente tant qu'elle n'est pas prête.
+     * dossier = fiche d'intervention (profil, constantes, alertes, traitement, résumé IA), absente tant qu'elle n'est pas prête.
      */
     public record Intervention(
             String id,

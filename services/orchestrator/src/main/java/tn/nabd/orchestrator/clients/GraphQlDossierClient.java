@@ -6,13 +6,13 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tn.nabd.orchestrator.OrchestratorProperties;
-import tn.nabd.orchestrator.Ports.DossierPort;
+import tn.nabd.orchestrator.Ports.RecordPort;
 import tn.nabd.orchestrator.Ports.RefusedException;
 import tn.nabd.orchestrator.Ports.ServiceUnavailableException;
 
-/** Client du service GraphQL : une seule requête ramène profil, constantes, alertes et treatment. */
+/** Client du service GraphQL : une seule requête ramène profil, constantes, alertes et traitement. */
 @Component
-public class GraphQlDossierClient implements DossierPort {
+public class GraphQlDossierClient implements RecordPort {
 
     static final String QUERY = """
             query PatientRecord($id: ID!) { patient(id: $id) {
@@ -49,7 +49,7 @@ public class GraphQlDossierClient implements DossierPort {
             if (errors == null || errors.isEmpty()) throw new RefusedException("patient introuvable : " + patientId);
             throw new ServiceUnavailableException("GraphQL en erreur : " + errors, null);
         }
-        // Réponse partielle acceptée (par exemple treatment indisponible) : les erreurs sont conservées dans la fiche
+        // Réponse partielle acceptée (par exemple traitement indisponible) : les erreurs sont conservées dans la fiche
         if (errors != null && !errors.isEmpty()) patient.put("erreursPartielles", errors);
         return patient;
     }

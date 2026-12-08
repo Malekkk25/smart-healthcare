@@ -482,7 +482,7 @@ Le scénario `crise_cardiaque` pour `PAT-000004` déclenche toujours la même s�
 
 ### 8.2 Critères de réussite
 
-- Une requête unique ramène profil, constantes, alertes et treatment d'un patient (voir exemple ci-dessous).
+- Une requête unique ramène profil, constantes, alertes et traitement d'un patient (voir exemple ci-dessous).
 - Les filtres `service`, `pathologie`, `niveauRisque` se combinent.
 - Avec le REST arrêté, la requête renvoie quand même les constantes et alertes, avec une erreur ciblée sur `treatment`.
 - Via la Gateway (`http://localhost:8080/api/dashboard/graphql`, jeton `medecin`), la requête et la subscription fonctionnent.
@@ -551,7 +551,7 @@ Un script (par ex. `tools/chaos-demo.sh`) qui, **pendant qu'une alerte est en co
 
 **Techno proposée** : Python, FastAPI. Aucune base.
 
-1. `POST /triage` : entrée = profil + dernières constantes + score NEWS2 + treatment ; sortie = `{ riskScore (0-100), riskLevel, summary, source }`.
+1. `POST /triage` : entrée = profil + dernières constantes + score NEWS2 + traitement ; sortie = `{ riskScore (0-100), riskLevel, summary, source }`.
 2. `riskScore` : règle simple et **déterministe** (pondération du NEWS2, de l'âge, de la pathologie, du niveau de risque du dossier). C'est la base qui marche toujours.
 3. `summary` (bonus) : un LLM rédige une synthèse lisible pour le médecin à partir des données consolidées. **Repli obligatoire** : si le modèle est indisponible ou lent (> 5 s), renvoyer un texte généré par modèle de phrase (`source: "template"`), jamais une erreur.
 4. `GET /health`. Pas de clé d'API dans le dépôt : variable d'environnement dans `.env` (et `.env.example` sans valeur).
@@ -598,7 +598,7 @@ Les métriques personnalisées de B (alertes créées, score NEWS2, durée de ch
 
 | Page du client web (A) | Bloquée par | Quand c'est livré, A fait |
 |---|---|---|
-| Fiche patient enrichie (constantes, alertes, treatment) | `dashboard.graphql` + service GraphQL | remplace le bandeau « en attente » par **une requête GraphQL** |
+| Fiche patient enrichie (constantes, alertes, traitement) | `dashboard.graphql` + service GraphQL | remplace le bandeau « en attente » par **une requête GraphQL** |
 | Liste de patients filtrable | rien (utilise aujourd'hui `GET /patients` du REST) | peut basculer sur `patients(filtre)` si vous le souhaitez |
 | Flux d'alertes en direct (médecin) | subscription `alertCreated` | branchement WebSocket avec `?access_token=` |
 | Interventions (admin) | `workflow-api.md` + SSE | tableau + suivi des 4 étapes en direct |

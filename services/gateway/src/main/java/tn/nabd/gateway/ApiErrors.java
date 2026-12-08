@@ -30,7 +30,7 @@ public final class ApiErrors {
         return m;
     }
 
-    public static Mono<Void> ecrire(ServerWebExchange exchange, HttpStatusCode status, String code, String message) {
+    public static Mono<Void> write(ServerWebExchange exchange, HttpStatusCode status, String code, String message) {
         var response = exchange.getResponse();
         if (response.isCommitted()) {
             return Mono.empty();

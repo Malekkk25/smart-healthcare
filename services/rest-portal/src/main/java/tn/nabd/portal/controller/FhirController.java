@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.nabd.portal.Dtos.Prescription;
 import tn.nabd.portal.Dtos.Patient;
-import tn.nabd.portal.Dtos.RendezVous;
+import tn.nabd.portal.Dtos.Appointment;
 import tn.nabd.portal.service.AppointmentService;
 import tn.nabd.portal.service.PatientRepository;
 import tn.nabd.portal.web.AccessControl;
@@ -41,9 +41,9 @@ public class FhirController {
     public Map<String, Object> patient(@PathVariable String id,
                                        @RequestHeader(value = "X-User-Role", required = false) String role,
                                        @RequestHeader(value = "X-Patient-Id", required = false) String appelant) {
-        AccessControl.verifierPatient(role, appelant, id);
-        Patient p = patients.obtenir(id);
-        Map<String, Object> r = ressource("Patient", p.id());
+        AccessControl.verifyPatient(role, appelant, id);
+        Patient p = patients.getById(id);
+        Map<String, Object> r = resource("Patient", p.id());
         r.put("identifier", List.of(Map.of("system", SYSTEME_ASSURE, "value", String.valueOf(p.numeroAssure()))));
         r.put("name", List.of(Map.of("family", p.nom(), "given", List.of(p.prenom()))));
         r.put("gender", "M".equals(p.sexe()) ? "male" : "female");
@@ -55,10 +55,10 @@ public class FhirController {
     public Map<String, Object> rendezVous(@RequestParam String patient,
                                           @RequestHeader(value = "X-User-Role", required = false) String role,
                                           @RequestHeader(value = "X-Patient-Id", required = false) String appelant) {
-        AccessControl.verifierPatient(role, appelant, patient);
+        AccessControl.verifyPatient(role, appelant, patient);
         List<Map<String, Object>> entrees = new ArrayList<>();
-        for (RendezVous rdv : appointments.listerParPatient(patient)) {
-            Map<String, Object> r = ressource("Appointment", rdv.id());
+        for (Appointment rdv : appointments.listByPatient(patient)) {
+            Map<String, Object> r = resource("Appointment", rdv.id());
             r.put("status", switch (rdv.statut()) {
                 case "CONFIRME" -> "booked";
                 case "ANNULE" -> "cancelled";
@@ -79,12 +79,12 @@ public class FhirController {
     public Map<String, Object> ordonnances(@RequestParam String patient,
                                            @RequestHeader(value = "X-User-Role", required = false) String role,
                                            @RequestHeader(value = "X-Patient-Id", required = false) String appelant) {
-        AccessControl.verifierPatient(role, appelant, patient);
+        AccessControl.verifyPatient(role, appelant, patient);
         List<Map<String, Object>> entrees = new ArrayList<>();
         for (Prescription o : patients.ordonnances(patient)) {
             int n = 0;
             for (var m : o.medicaments()) {
-                Map<String, Object> r = ressource("MedicationRequest", o.id() + "-" + (++n));
+                Map<String, Object> r = resource("MedicationRequest", o.id() + "-" + (++n));
                 r.put("status", "active");
                 r.put("intent", "order");
                 r.put("subject", Map.of("reference", "Patient/" + o.patientId()));
@@ -104,7 +104,7 @@ public class FhirController {
         return bundle(entrees);
     }
 
-    private static Map<String, Object> ressource(String type, String id) {
+    private static Map<String, Object> resource(String type, String id) {
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("resourceType", type);
         r.put("id", id);
@@ -112,7 +112,7 @@ public class FhirController {
     }
 
     private static Map<String, Object> bundle(List<Map<String, Object>> ressources) {
-        Map<String, Object> b = ressource("Bundle", null);
+        Map<String, Object> b = resource("Bundle", null);
         b.remove("id");
         b.put("type", "searchset");
         b.put("total", ressources.size());

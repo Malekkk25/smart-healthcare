@@ -98,7 +98,7 @@ sequenceDiagram
     E-->>O: droits ouverts, 80 %
     O->>R: POST /emergency/dispatch (idempotent)
     R-->>O: AMB-03, ETA 7 min
-    O->>G: query patient (profil, constantes, alertes, treatment)
+    O->>G: query patient (profil, constantes, alertes, traitement)
     G->>R: profil, ordonnances
     G->>T: dernières constantes, alertes
     G-->>O: fiche

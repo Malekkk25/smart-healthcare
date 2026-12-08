@@ -25,13 +25,13 @@ public class GlobalExceptionHandler {
 
     public record ApiError(String code, String message, String correlationId) {}
 
-    private static ResponseEntity<ApiError> reponse(HttpStatus status, String code, String message) {
+    private static ResponseEntity<ApiError> response(HttpStatus status, String code, String message) {
         return ResponseEntity.status(status).body(new ApiError(code, message, MDC.get(CorrelationIdFilter.MDC_KEY)));
     }
 
     @ExceptionHandler(ApiException.class)
-    ResponseEntity<ApiError> metier(ApiException e) {
-        return reponse(e.status(), e.code(), e.getMessage());
+    ResponseEntity<ApiError> business(ApiException e) {
+        return response(e.status(), e.code(), e.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -39,50 +39,50 @@ public class GlobalExceptionHandler {
         String detail = e.getBindingResult().getFieldErrors().stream()
                 .map(f -> "'" + f.getField() + "' : " + f.getDefaultMessage())
                 .collect(Collectors.joining(" ; "));
-        return reponse(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE", "Champs invalides - " + detail);
+        return response(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE", "Champs invalides - " + detail);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    ResponseEntity<ApiError> contraintes(ConstraintViolationException e) {
-        return reponse(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE", e.getMessage());
+    ResponseEntity<ApiError> constraints(ConstraintViolationException e) {
+        return response(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE", e.getMessage());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    ResponseEntity<ApiError> corpsIllisible(HttpMessageNotReadableException e) {
-        return reponse(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE", "Corps de requête illisible ou invalide.");
+    ResponseEntity<ApiError> unreadableBody(HttpMessageNotReadableException e) {
+        return response(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE", "Corps de requête illisible ou invalide.");
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    ResponseEntity<ApiError> parametreManquant(MissingServletRequestParameterException e) {
-        return reponse(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE",
+    ResponseEntity<ApiError> missingParameter(MissingServletRequestParameterException e) {
+        return response(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE",
                 "Le paramètre '" + e.getParameterName() + "' est obligatoire.");
     }
 
     @ExceptionHandler(MissingRequestHeaderException.class)
-    ResponseEntity<ApiError> enteteManquant(MissingRequestHeaderException e) {
-        return reponse(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE",
+    ResponseEntity<ApiError> missingHeader(MissingRequestHeaderException e) {
+        return response(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE",
                 "L'en-tête '" + e.getHeaderName() + "' est obligatoire.");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    ResponseEntity<ApiError> typeInvalide(MethodArgumentTypeMismatchException e) {
-        return reponse(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE",
+    ResponseEntity<ApiError> invalidType(MethodArgumentTypeMismatchException e) {
+        return response(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE",
                 "Valeur invalide pour le paramètre '" + e.getName() + "'.");
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    ResponseEntity<ApiError> methode(HttpRequestMethodNotSupportedException e) {
-        return reponse(HttpStatus.METHOD_NOT_ALLOWED, "METHODE_NON_AUTORISEE", e.getMessage());
+    ResponseEntity<ApiError> method(HttpRequestMethodNotSupportedException e) {
+        return response(HttpStatus.METHOD_NOT_ALLOWED, "METHODE_NON_AUTORISEE", e.getMessage());
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
-    ResponseEntity<ApiError> routeInconnue(NoResourceFoundException e) {
-        return reponse(HttpStatus.NOT_FOUND, "RESSOURCE_INTROUVABLE", "Route inconnue.");
+    ResponseEntity<ApiError> routeNotFound(NoResourceFoundException e) {
+        return response(HttpStatus.NOT_FOUND, "RESSOURCE_INTROUVABLE", "Route inconnue.");
     }
 
     @ExceptionHandler(Exception.class)
-    ResponseEntity<ApiError> inattendue(Exception e) {
+    ResponseEntity<ApiError> unexpectedError(Exception e) {
         log.error("Erreur inattendue", e);
-        return reponse(HttpStatus.INTERNAL_SERVER_ERROR, "ERREUR_INTERNE", "Erreur interne du serveur.");
+        return response(HttpStatus.INTERNAL_SERVER_ERROR, "ERREUR_INTERNE", "Erreur interne du serveur.");
     }
 }

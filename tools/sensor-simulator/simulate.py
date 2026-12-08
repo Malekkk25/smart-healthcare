@@ -20,14 +20,14 @@ import grpc
 import telemetry_pb2 as pb
 import telemetry_pb2_grpc as pb_grpc
 from google.protobuf.timestamp_pb2 import Timestamp
-from scenarios import SCENARIOS, Trajectoire
+from scenarios import SCENARIOS, Trajectory
 
 CONSCIENCE = {
     "ALERT": pb.ALERT, "CONFUSION": pb.CONFUSION, "VOICE": pb.VOICE, "PAIN": pb.PAIN, "UNRESPONSIVE": pb.UNRESPONSIVE,
 }
 
 
-def vers_message(m):
+def to_message(m):
     t = Timestamp()
     t.GetCurrentTime()
     return pb.VitalSample(
@@ -37,26 +37,26 @@ def vers_message(m):
     )
 
 
-def patients_du_jeu_de_donnees():
+def dataset_patients():
     chemin = os.environ.get("PATIENTS_FILE") or os.path.join(os.path.dirname(__file__), "..", "..", "contracts", "seed", "patients.json")
     with open(chemin, encoding="utf-8") as f:
         return [p["id"] for p in json.load(f)]
 
 
-def envoyer(stub, patient, scenario, args, verrou, stop):
+def send_stream(stub, patient, scenario, args, verrou, stop):
     """Un flux StreamVitals par patient ; une mesure toutes les (intervalle / vitesse) secondes."""
-    traj = Trajectoire(patient, scenario, args.seed)
+    traj = Trajectory(patient, scenario, args.seed)
     pas = args.interval / args.speed
 
-    def flux():
+    def stream():
         etape = 0
         while not stop.is_set():
-            mesure = traj.mesure(etape % args.cycle if args.loop else etape)
+            mesure = traj.reading(etape % args.cycle if args.loop else etape)
             with verrou:
                 print(f"[{patient}] {scenario:<22} t={etape:>3}  FC {mesure['heart_rate']:>3}  FR {mesure['resp_rate']:>2}  "
                       f"SpO2 {mesure['spo2']:>5}  PAS {mesure['systolic_bp']:>3}  T {mesure['temperature']}  "
                       f"{mesure['consciousness']}{'  CHUTE' if mesure['fall_detected'] else ''}", flush=True)
-            yield vers_message(mesure)
+            yield to_message(mesure)
             etape += 1
             if not args.loop and etape >= args.duration:
                 return
@@ -64,7 +64,7 @@ def envoyer(stub, patient, scenario, args, verrou, stop):
 
     metadata = (("x-correlation-id", args.correlation_id),)
     try:
-        resume = stub.StreamVitals(flux(), metadata=metadata)
+        resume = stub.StreamVitals(stream(), metadata=metadata)
         with verrou:
             print(f"[{patient}] terminé : {resume.accepted} acceptées, {resume.rejected} rejetées", flush=True)
     except grpc.RpcError as e:
@@ -89,7 +89,7 @@ def main():
     args = p.parse_args()
 
     affectations = {}
-    for pid in ([x for x in args.patients.split(",") if x] + (patients_du_jeu_de_donnees() if args.all else [])):
+    for pid in ([x for x in args.patients.split(",") if x] + (dataset_patients() if args.all else [])):
         affectations[pid] = "normal"
     for s in args.scenario:
         pid, _, sc = s.partition(":")
@@ -108,7 +108,7 @@ def main():
     stub = pb_grpc.TelemetryStub(canal)
 
     verrou, stop = threading.Lock(), threading.Event()
-    threads = [threading.Thread(target=envoyer, args=(stub, pid, sc, args, verrou, stop), daemon=True)
+    threads = [threading.Thread(target=send_stream, args=(stub, pid, sc, args, verrou, stop), daemon=True)
                for pid, sc in affectations.items()]
     try:
         for t in threads:

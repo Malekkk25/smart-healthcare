@@ -64,11 +64,11 @@ check "fiche rejouée au retour du GraphQL" SUCCEEDED "$r"
 check "la fiche contient un résumé" true "$(wf "$ID" | jq '.dossier.triage.summary != null')"
 
 echo "== 3. Service IA coupé (résumé de repli)"
-docker compose stop triage >/dev/null 2>&1
+docker compose stop ai-triage >/dev/null 2>&1
 ID=$(trigger); wait_end "$ID"
 check "fiche produite sans le service IA" SUCCEEDED "$(step "$ID" PATIENT_RECORD)"
 check "résumé généré par le modèle de phrases local" template-orchestrateur "$(wf "$ID" | jq -r .dossier.triage.source)"
-docker compose start triage >/dev/null 2>&1
+docker compose start ai-triage >/dev/null 2>&1
 
 echo "== 4. REST coupé (portail) : 3 essais, repli, alerte admin"
 docker compose stop rest-portal >/dev/null 2>&1

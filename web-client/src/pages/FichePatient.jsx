@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api, graphql } from '../api.js';
 import { Avatar, Badge, Empty, ErrorBox, fmtDateTime, Icon, Loading, PageTitle, Sparkline, useFetch, vitalTone } from '../ui.jsx';
 
-// Une seule requête GraphQL pour les constantes, les alertes ouvertes et le treatment (contracts/dashboard.graphql)
+// Une seule requête GraphQL pour les constantes, les alertes ouvertes et le traitement (contracts/dashboard.graphql)
 const PATIENT_RECORD = `query PatientRecord($id: ID!) {
   patient(id: $id) {
     latestVital { measuredAt heartRate respRate spo2 systolicBp diastolicBp temperature onOxygen consciousness }

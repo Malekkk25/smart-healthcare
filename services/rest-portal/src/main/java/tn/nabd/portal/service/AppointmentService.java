@@ -17,19 +17,19 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tn.nabd.portal.Dtos.Creneau;
+import tn.nabd.portal.Dtos.Slot;
 import tn.nabd.portal.Dtos.AgendaEntry;
-import tn.nabd.portal.Dtos.RendezVous;
-import tn.nabd.portal.Dtos.RendezVousModification;
+import tn.nabd.portal.Dtos.Appointment;
+import tn.nabd.portal.Dtos.AppointmentUpdate;
 import tn.nabd.portal.web.ApiException;
 
 @Service
 public class AppointmentService {
 
-    private final RowMapper<RendezVous> rdvMapper = (rs, i) -> new RendezVous(
+    private final RowMapper<Appointment> rdvMapper = (rs, i) -> new Appointment(
             rs.getString("id"), rs.getString("patient_id"), rs.getString("slot_id"), rs.getString("doctor_id"),
             rs.getTimestamp("debut").toInstant(), rs.getString("motif"), rs.getString("statut"),
-            "CONFIRME".equals(rs.getString("statut")) ? lienVisio(rs.getString("id")) : null);
+            "CONFIRME".equals(rs.getString("statut")) ? videoLink(rs.getString("id")) : null);
 
     private static final String RDV_SQL = """
             SELECT r.id, r.patient_id, r.slot_id, c.doctor_id, c.debut, r.motif, r.statut
@@ -54,7 +54,7 @@ public class AppointmentService {
      * Lien de téléconsultation Jitsi. Le nom de la salle dérive d'un hachage de l'identifiant du rendez-vous
      * et d'un sel secret : il n'est donc pas devinable à partir de « APT-2026-000451 ».
      */
-    String lienVisio(String rendezVousId) {
+    String videoLink(String rendezVousId) {
         try {
             byte[] h = MessageDigest.getInstance("SHA-256").digest((visioSel + rendezVousId).getBytes(StandardCharsets.UTF_8));
             return visioBaseUrl + "/Nabd-" + HexFormat.of().formatHex(h, 0, 10);
@@ -65,7 +65,7 @@ public class AppointmentService {
 
     // ---------------------------------------------------------------- créneaux
 
-    public List<Creneau> creneauxLibres(String doctorId, LocalDate date) {
+    public List<Slot> freeSlots(String doctorId, LocalDate date) {
         StringBuilder sql = new StringBuilder(
                 "SELECT id, doctor_id, debut, fin, urgence FROM creneau WHERE reserve = false AND debut > now()");
         List<Object> args = new ArrayList<>();
@@ -80,7 +80,7 @@ public class AppointmentService {
         }
         sql.append(" ORDER BY debut, doctor_id");
         return jdbc.query(sql.toString(),
-                (rs, i) -> new Creneau(rs.getString("id"), rs.getString("doctor_id"),
+                (rs, i) -> new Slot(rs.getString("id"), rs.getString("doctor_id"),
                         rs.getTimestamp("debut").toInstant(), rs.getTimestamp("fin").toInstant(),
                         rs.getBoolean("urgence")),
                 args.toArray());
@@ -101,24 +101,24 @@ public class AppointmentService {
 
     /** Le médecin clôt la consultation (avant ou après l'heure de fin). Idempotent ; un rendez-vous annulé ne peut pas l'être. */
     @Transactional
-    public RendezVous terminer(String id) {
-        RendezVous actuel = obtenir(id);
+    public Appointment complete(String id) {
+        Appointment actuel = getById(id);
         if ("ANNULE".equals(actuel.statut())) {
-            throw ApiException.conflit("RENDEZ_VOUS_NON_MODIFIABLE",
+            throw ApiException.conflict("RENDEZ_VOUS_NON_MODIFIABLE",
                     "Le rendez-vous " + id + " est ANNULE et ne peut pas être terminé.");
         }
         jdbc.update("UPDATE rendez_vous SET statut = 'TERMINE' WHERE id = ?", id);
-        return obtenir(id);
+        return getById(id);
     }
 
-    public RendezVous obtenir(String id) {
+    public Appointment getById(String id) {
         completeElapsedAppointments();
         return jdbc.query(RDV_SQL + " WHERE r.id = ?", rdvMapper, id).stream().findFirst()
-                .orElseThrow(() -> ApiException.introuvable("Aucun rendez-vous avec l'identifiant " + id + "."));
+                .orElseThrow(() -> ApiException.resourceNotFound("Aucun rendez-vous avec l'identifiant " + id + "."));
     }
 
-    public List<RendezVous> listerParPatient(String patientId) {
-        patients.obtenir(patientId);
+    public List<Appointment> listByPatient(String patientId) {
+        patients.getById(patientId);
         completeElapsedAppointments();
         return jdbc.query(RDV_SQL + " WHERE r.patient_id = ? ORDER BY c.debut", rdvMapper, patientId);
     }
@@ -135,74 +135,74 @@ public class AppointmentService {
                 (rs, i) -> new AgendaEntry(rs.getString("id"), rs.getString("patient_id"),
                         rs.getString("prenom") + " " + rs.getString("nom"), rs.getString("doctor_id"),
                         rs.getTimestamp("debut").toInstant(), rs.getString("motif"), rs.getString("statut"),
-                        "CONFIRME".equals(rs.getString("statut")) ? lienVisio(rs.getString("id")) : null),
+                        "CONFIRME".equals(rs.getString("statut")) ? videoLink(rs.getString("id")) : null),
                 doctorId);
     }
 
     @Transactional
-    public RendezVous creer(String patientId, String slotId, String motif) {
-        patients.obtenir(patientId);
-        reserverCreneau(slotId);
+    public Appointment create(String patientId, String slotId, String motif) {
+        patients.getById(patientId);
+        bookSlot(slotId);
         Long seq = jdbc.queryForObject("SELECT nextval('rdv_seq')", Long.class);
         String id = String.format("APT-%d-%06d", Year.now(ZoneOffset.UTC).getValue(), seq);
         jdbc.update("INSERT INTO rendez_vous (id, patient_id, slot_id, motif, statut) VALUES (?, ?, ?, ?, 'CONFIRME')",
                 id, patientId, slotId, motif);
-        return obtenir(id);
+        return getById(id);
     }
 
     @Transactional
-    public RendezVous modifier(String id, RendezVousModification m) {
-        RendezVous actuel = obtenir(id);
+    public Appointment update(String id, AppointmentUpdate m) {
+        Appointment actuel = getById(id);
         if (!"CONFIRME".equals(actuel.statut())) {
-            throw ApiException.conflit("RENDEZ_VOUS_NON_MODIFIABLE",
+            throw ApiException.conflict("RENDEZ_VOUS_NON_MODIFIABLE",
                     "Le rendez-vous " + id + " est " + actuel.statut() + " et ne peut plus être modifié.");
         }
         if (m.slotId() != null && !m.slotId().equals(actuel.slotId())) {
-            reserverCreneau(m.slotId());
-            libererCreneau(actuel.slotId());
+            bookSlot(m.slotId());
+            releaseSlot(actuel.slotId());
             jdbc.update("UPDATE rendez_vous SET slot_id = ? WHERE id = ?", m.slotId(), id);
         }
         if (m.motif() != null) {
             jdbc.update("UPDATE rendez_vous SET motif = ? WHERE id = ?", m.motif(), id);
         }
-        return obtenir(id);
+        return getById(id);
     }
 
     @Transactional
-    public void annuler(String id) {
-        RendezVous actuel = obtenir(id);
+    public void cancel(String id) {
+        Appointment actuel = getById(id);
         if ("ANNULE".equals(actuel.statut())) {
             return; // idempotent
         }
         if ("TERMINE".equals(actuel.statut())) {
-            throw ApiException.conflit("RENDEZ_VOUS_NON_MODIFIABLE",
+            throw ApiException.conflict("RENDEZ_VOUS_NON_MODIFIABLE",
                     "Le rendez-vous " + id + " est TERMINE et ne peut plus être annulé.");
         }
         jdbc.update("UPDATE rendez_vous SET statut = 'ANNULE' WHERE id = ?", id);
-        libererCreneau(actuel.slotId());
+        releaseSlot(actuel.slotId());
     }
 
     // ---------------------------------------------------------------- créneaux : réservation atomique
 
-    private void reserverCreneau(String slotId) {
+    private void bookSlot(String slotId) {
         int n = jdbc.update("UPDATE creneau SET reserve = true WHERE id = ? AND reserve = false AND debut > now()",
                 slotId);
         if (n == 0) {
             Integer existe = jdbc.queryForObject("SELECT count(*) FROM creneau WHERE id = ?", Integer.class, slotId);
             if (existe == null || existe == 0) {
-                throw ApiException.introuvable("Aucun créneau avec l'identifiant " + slotId + ".");
+                throw ApiException.resourceNotFound("Aucun créneau avec l'identifiant " + slotId + ".");
             }
-            throw ApiException.conflit("CRENEAU_INDISPONIBLE",
+            throw ApiException.conflict("CRENEAU_INDISPONIBLE",
                     "Le créneau " + slotId + " est déjà réservé ou passé.");
         }
     }
 
-    private void libererCreneau(String slotId) {
+    private void releaseSlot(String slotId) {
         jdbc.update("UPDATE creneau SET reserve = false WHERE id = ?", slotId);
     }
 
     /** Premier créneau d'urgence libre (verrouillé), ou null. */
-    public String reserverCreneauUrgence() {
+    public String bookEmergencySlot() {
         List<String> ids = jdbc.queryForList("""
                 SELECT id FROM creneau WHERE urgence = true AND reserve = false AND debut > ?
                 ORDER BY debut LIMIT 1 FOR UPDATE SKIP LOCKED""", String.class, Timestamp.from(Instant.now()));

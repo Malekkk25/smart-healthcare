@@ -9,8 +9,8 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import tn.nabd.portal.Dtos.Localisation;
-import tn.nabd.portal.Dtos.UrgenceDemande;
+import tn.nabd.portal.Dtos.Location;
+import tn.nabd.portal.Dtos.EmergencyRequest;
 
 class AccessAndValidationTest {
 
@@ -18,26 +18,26 @@ class AccessAndValidationTest {
 
     @Test
     void unPatientAccedeASesPropresDonnees() {
-        assertDoesNotThrow(() -> AccessControl.verifierPatient("PATIENT", "PAT-000002", "PAT-000002"));
+        assertDoesNotThrow(() -> AccessControl.verifyPatient("PATIENT", "PAT-000002", "PAT-000002"));
     }
 
     @Test
     void unPatientNeLitPasLesDonneesDUnAutre() {
-        var e = assertThrows(ApiException.class, () -> AccessControl.verifierPatient("PATIENT", "PAT-000002", "PAT-000004"));
+        var e = assertThrows(ApiException.class, () -> AccessControl.verifyPatient("PATIENT", "PAT-000002", "PAT-000004"));
         assertEquals(HttpStatus.FORBIDDEN, e.status());
         assertEquals("ACCES_REFUSE", e.code());
     }
 
     @Test
     void unPatientSansIdentiteEstRefuse() {
-        assertThrows(ApiException.class, () -> AccessControl.verifierPatient("PATIENT", null, "PAT-000004"));
+        assertThrows(ApiException.class, () -> AccessControl.verifyPatient("PATIENT", null, "PAT-000004"));
     }
 
     @Test
     void lePersonnelEtLesAppelsInternesSontAutorises() {
-        assertDoesNotThrow(() -> AccessControl.verifierPatient("MEDECIN", null, "PAT-000004"));
-        assertDoesNotThrow(() -> AccessControl.verifierPatient("ADMIN", null, "PAT-000004"));
-        assertDoesNotThrow(() -> AccessControl.verifierPatient(null, null, "PAT-000004")); // appel service à service
+        assertDoesNotThrow(() -> AccessControl.verifyPatient("MEDECIN", null, "PAT-000004"));
+        assertDoesNotThrow(() -> AccessControl.verifyPatient("ADMIN", null, "PAT-000004"));
+        assertDoesNotThrow(() -> AccessControl.verifyPatient(null, null, "PAT-000004")); // appel service à service
     }
 
     @Test
@@ -47,8 +47,8 @@ class AccessAndValidationTest {
         assertEquals(HttpStatus.FORBIDDEN, e.status());
     }
 
-    private static UrgenceDemande demande(String patient, String alerte, String gravite, double lat) {
-        return new UrgenceDemande(patient, alerte, gravite, new Localisation(lat, 10.18, null));
+    private static EmergencyRequest demande(String patient, String alerte, String gravite, double lat) {
+        return new EmergencyRequest(patient, alerte, gravite, new Location(lat, 10.18, null));
     }
 
     @Test

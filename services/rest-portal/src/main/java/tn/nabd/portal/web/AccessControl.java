@@ -8,9 +8,9 @@ public final class AccessControl {
 
     private AccessControl() {}
 
-    public static void verifierPatient(String role, String patientIdAppelant, String patientIdDemande) {
+    public static void verifyPatient(String role, String patientIdAppelant, String patientIdDemande) {
         if ("PATIENT".equals(role) && (patientIdAppelant == null || !patientIdAppelant.equals(patientIdDemande))) {
-            throw ApiException.interdit("Un patient ne peut accéder qu'à ses propres données.");
+            throw ApiException.forbidden("Un patient ne peut accéder qu'à ses propres données.");
         }
     }
 }

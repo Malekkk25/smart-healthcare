@@ -25,33 +25,33 @@ public class PatientController {
     }
 
     @GetMapping("/patients")
-    public List<Patient> lister(@RequestParam(required = false) String service,
+    public List<Patient> list(@RequestParam(required = false) String service,
                                 @RequestParam(required = false) String pathologie,
                                 @RequestParam(required = false) String niveauRisque) {
-        return patients.lister(service, pathologie, niveauRisque);
+        return patients.list(service, pathologie, niveauRisque);
     }
 
     @GetMapping("/patients/{id}")
-    public Patient consulter(@PathVariable String id,
+    public Patient getById(@PathVariable String id,
                              @RequestHeader(value = "X-User-Role", required = false) String role,
                              @RequestHeader(value = "X-Patient-Id", required = false) String patientIdAppelant) {
-        AccessControl.verifierPatient(role, patientIdAppelant, id);
-        return patients.obtenir(id);
+        AccessControl.verifyPatient(role, patientIdAppelant, id);
+        return patients.getById(id);
     }
 
     @PutMapping("/patients/{id}")
-    public Patient modifier(@PathVariable String id, @Valid @RequestBody PatientModification body,
+    public Patient update(@PathVariable String id, @Valid @RequestBody PatientModification body,
                             @RequestHeader(value = "X-User-Role", required = false) String role,
                             @RequestHeader(value = "X-Patient-Id", required = false) String patientIdAppelant) {
-        AccessControl.verifierPatient(role, patientIdAppelant, id);
-        return patients.modifier(id, body);
+        AccessControl.verifyPatient(role, patientIdAppelant, id);
+        return patients.update(id, body);
     }
 
     @GetMapping("/patients/{id}/prescriptions")
     public List<Prescription> ordonnances(@PathVariable String id,
                                         @RequestHeader(value = "X-User-Role", required = false) String role,
                                         @RequestHeader(value = "X-Patient-Id", required = false) String patientIdAppelant) {
-        AccessControl.verifierPatient(role, patientIdAppelant, id);
+        AccessControl.verifyPatient(role, patientIdAppelant, id);
         return patients.ordonnances(id);
     }
 }

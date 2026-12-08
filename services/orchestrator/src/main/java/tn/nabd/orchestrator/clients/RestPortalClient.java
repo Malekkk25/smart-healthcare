@@ -54,7 +54,7 @@ public class RestPortalClient implements PortalPort {
                         .body(Map.of("patientId", patientId, "slotId", slot.get("id"), "motif", "Urgence (alerte " + alertId + ")"))
                         .retrieve().body(new ParameterizedTypeReference<Map<String, Object>>() {}));
                 return (String) rdv.get("id");
-            } catch (NoResourceException conflit) {
+            } catch (NoResourceException conflict) {
                 // créneau pris entre-temps : on essaie le suivant
             }
         }

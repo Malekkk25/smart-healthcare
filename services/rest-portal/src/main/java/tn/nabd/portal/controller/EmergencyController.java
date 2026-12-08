@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.nabd.portal.Dtos.Ambulance;
-import tn.nabd.portal.Dtos.UrgenceDemande;
-import tn.nabd.portal.Dtos.UrgenceReponse;
+import tn.nabd.portal.Dtos.EmergencyRequest;
+import tn.nabd.portal.Dtos.EmergencyResponse;
 import tn.nabd.portal.service.EmergencyService;
 
 @RestController
@@ -29,7 +29,7 @@ public class EmergencyController {
 
     @PostMapping("/emergency/dispatch")
     @ResponseStatus(HttpStatus.CREATED)
-    public UrgenceReponse dispatch(@Valid @RequestBody UrgenceDemande body) {
-        return service.declencher(body);
+    public EmergencyResponse dispatch(@Valid @RequestBody EmergencyRequest body) {
+        return service.trigger(body);
     }
 }

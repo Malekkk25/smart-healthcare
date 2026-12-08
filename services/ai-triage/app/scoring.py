@@ -26,14 +26,14 @@ def age(date_naissance: str | None, today: date | None = None) -> int | None:
     return today.year - naissance.year - ((today.month, today.day) < (naissance.month, naissance.day))
 
 
-def niveau(score: int) -> str:
+def risk_level(score: int) -> str:
     for seuil, nom in NIVEAUX:
         if score >= seuil:
             return nom
     return "FAIBLE"
 
 
-def score_risque(fiche: dict[str, Any], today: date | None = None) -> dict[str, Any]:
+def risk_score(fiche: dict[str, Any], today: date | None = None) -> dict[str, Any]:
     """Calcule le score et détaille les facteurs (utile pour expliquer le résultat au médecin)."""
     alerte = fiche.get("alerte") or {}
     patient = fiche.get("patient") or {}
@@ -80,4 +80,4 @@ def score_risque(fiche: dict[str, Any], today: date | None = None) -> dict[str, 
         facteurs.append(("dégradation progressive", 3))
 
     total = min(100, sum(points for _, points in facteurs))
-    return {"riskScore": total, "riskLevel": niveau(total), "facteurs": [f"{nom} (+{p})" for nom, p in facteurs if p]}
+    return {"riskScore": total, "riskLevel": risk_level(total), "facteurs": [f"{nom} (+{p})" for nom, p in facteurs if p]}

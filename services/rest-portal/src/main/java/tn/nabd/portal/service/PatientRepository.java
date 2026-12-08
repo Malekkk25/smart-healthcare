@@ -6,7 +6,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
-import tn.nabd.portal.Dtos.Medicament;
+import tn.nabd.portal.Dtos.Medication;
 import tn.nabd.portal.Dtos.Prescription;
 import tn.nabd.portal.Dtos.Patient;
 import tn.nabd.portal.Dtos.PatientModification;
@@ -31,7 +31,7 @@ public class PatientRepository {
         this.jdbc = jdbc;
     }
 
-    public List<Patient> lister(String service, String pathologie, String niveauRisque) {
+    public List<Patient> list(String service, String pathologie, String niveauRisque) {
         StringBuilder sql = new StringBuilder(SELECT).append(" WHERE 1 = 1");
         List<Object> args = new ArrayList<>();
         if (service != null && !service.isBlank()) {
@@ -50,28 +50,28 @@ public class PatientRepository {
         return jdbc.query(sql.toString(), MAPPER, args.toArray());
     }
 
-    public Optional<Patient> trouver(String id) {
+    public Optional<Patient> find(String id) {
         return jdbc.query(SELECT + " WHERE id = ?", MAPPER, id).stream().findFirst();
     }
 
-    public Patient obtenir(String id) {
-        return trouver(id).orElseThrow(
-                () -> ApiException.introuvable("Aucun patient avec l'identifiant " + id + "."));
+    public Patient getById(String id) {
+        return find(id).orElseThrow(
+                () -> ApiException.resourceNotFound("Aucun patient avec l'identifiant " + id + "."));
     }
 
-    public Patient modifier(String id, PatientModification m) {
-        obtenir(id);
+    public Patient update(String id, PatientModification m) {
+        getById(id);
         jdbc.update("""
                 UPDATE patient SET nom = ?, prenom = ?, sexe = ?, date_naissance = ?,
                        service = COALESCE(?, service), pathologie = COALESCE(?, pathologie)
                 WHERE id = ?""",
                 m.nom(), m.prenom(), m.sexe(), java.sql.Date.valueOf(m.dateNaissance()), m.service(), m.pathologie(),
                 id);
-        return obtenir(id);
+        return getById(id);
     }
 
     public List<Prescription> ordonnances(String patientId) {
-        obtenir(patientId);
+        getById(patientId);
         return jdbc.query("SELECT id, patient_id, doctor_id, date FROM ordonnance WHERE patient_id = ? "
                         + "ORDER BY date DESC, id DESC",
                 (rs, i) -> new Prescription(rs.getString("id"), rs.getString("patient_id"), rs.getString("doctor_id"),
@@ -79,9 +79,9 @@ public class PatientRepository {
                 patientId);
     }
 
-    private List<Medicament> medicaments(String ordonnanceId) {
+    private List<Medication> medicaments(String ordonnanceId) {
         return jdbc.query("SELECT nom, posologie, duree_jours FROM medicament WHERE ordonnance_id = ? ORDER BY ordre",
-                (rs, i) -> new Medicament(rs.getString("nom"), rs.getString("posologie"),
+                (rs, i) -> new Medication(rs.getString("nom"), rs.getString("posologie"),
                         (Integer) rs.getObject("duree_jours")),
                 ordonnanceId);
     }

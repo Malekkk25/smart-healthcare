@@ -54,7 +54,7 @@ public class TelemetryGrpcService extends TelemetryGrpc.TelemetryImplBase {
                 } catch (RuntimeException e) {
                     rejected++;
                     service.countRejected();
-                    log.error("erreur de treatment d'une mesure", e);
+                    log.error("erreur de traitement d'une mesure", e);
                 }
             }
 

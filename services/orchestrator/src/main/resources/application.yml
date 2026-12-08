@@ -19,7 +19,7 @@ orchestrator:
   dashboard-url: ${DASHBOARD_URL:http://graphql-dashboard:8083/graphql}
   triage-url: ${TRIAGE_URL:http://ai-triage:8086}
   telemetry-target: ${TELEMETRY_TARGET:telemetry:9090}
-  default-acte: C                      # lettre-clé utilisée pour la vérification des droits en urgence
+  default-act: C                      # lettre-clé utilisée pour la vérification des droits en urgence
   trigger-severity: CRITIQUE           # gravité minimale qui déclenche le workflow
   timeout-ms: ${ORCHESTRATOR_TIMEOUT_MS:2000}
   attempts: ${ORCHESTRATOR_ATTEMPTS:3} # essais par étape avant repli

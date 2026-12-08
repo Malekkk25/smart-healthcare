@@ -23,9 +23,9 @@ public class RateLimitFilter implements WebFilter {
 
     private static final long FENETRE_MS = 60_000;
 
-    private record Fenetre(long debut, int compteur) {}
+    private record TimeWindow(long debut, int compteur) {}
 
-    private final Map<String, Fenetre> fenetres = new ConcurrentHashMap<>();
+    private final Map<String, TimeWindow> fenetres = new ConcurrentHashMap<>();
     private final int limiteGenerale;
     private final int limiteConnexion;
 
@@ -51,14 +51,14 @@ public class RateLimitFilter implements WebFilter {
         if (fenetres.size() > 10_000) {
             fenetres.entrySet().removeIf(e -> maintenant - e.getValue().debut() > FENETRE_MS);
         }
-        Fenetre f = fenetres.merge(cle, new Fenetre(maintenant, 1),
+        TimeWindow f = fenetres.merge(cle, new TimeWindow(maintenant, 1),
                 (ancienne, nouvelle) -> maintenant - ancienne.debut() >= FENETRE_MS
-                        ? nouvelle : new Fenetre(ancienne.debut(), ancienne.compteur() + 1));
+                        ? nouvelle : new TimeWindow(ancienne.debut(), ancienne.compteur() + 1));
 
         if (f.compteur() > limite) {
             long reste = Math.max(1, (FENETRE_MS - (maintenant - f.debut()) + 999) / 1000);
             exchange.getResponse().getHeaders().set("Retry-After", String.valueOf(reste));
-            return ApiErrors.ecrire(exchange, HttpStatus.TOO_MANY_REQUESTS, "TROP_DE_REQUETES",
+            return ApiErrors.write(exchange, HttpStatus.TOO_MANY_REQUESTS, "TROP_DE_REQUETES",
                     "Trop de requêtes : réessayez dans " + reste + " s.");
         }
         return chain.filter(exchange);

@@ -10,7 +10,7 @@ public record OrchestratorProperties(
         String dashboardUrl,
         String triageUrl,
         String telemetryTarget,
-        String defaultActe,
+        String defaultAct,
         String triggerSeverity,
         int timeoutMs,
         int attempts,

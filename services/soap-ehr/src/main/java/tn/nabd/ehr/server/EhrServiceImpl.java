@@ -59,12 +59,12 @@ public class EhrServiceImpl implements EhrPortType {
     @Override
     public CheckCoverageResponse checkCoverage(CheckCoverageRequest in)
             throws UnknownPatientFault_Exception, CoverageExpiredFault_Exception {
-        PatientRow patient = patientOuFault(in.getPatientId());
-        verifierDroitsOuverts(patient);
+        PatientRow patient = patientOrFault(in.getPatientId());
+        hasOpenCoverage(patient);
 
         CheckCoverageResponse out = new CheckCoverageResponse();
         out.setTauxRemboursement(patient.taux());
-        if (acteConnu(in.getCodeActe())) {
+        if (knownAct(in.getCodeActe())) {
             out.setDroitsOuverts(true);
             out.setMotif("Droits ouverts jusqu'au " + patient.finDroits() + ", acte " + in.getCodeActe()
                     + " pris en charge à " + patient.taux() + "%");
@@ -82,10 +82,10 @@ public class EhrServiceImpl implements EhrPortType {
     @Override
     public SubmitClaimResponse submitClaim(SubmitClaimRequest in)
             throws UnknownPatientFault_Exception, CoverageExpiredFault_Exception {
-        PatientRow patient = patientOuFault(in.getPatientId());
-        verifierDroitsOuverts(patient);
+        PatientRow patient = patientOrFault(in.getPatientId());
+        hasOpenCoverage(patient);
 
-        boolean connu = acteConnu(in.getCodeActe());
+        boolean connu = knownAct(in.getCodeActe());
         BigDecimal rembourse = connu
                 ? in.getMontant().multiply(BigDecimal.valueOf(patient.taux())).divide(BigDecimal.valueOf(100), 3,
                         RoundingMode.HALF_UP)
@@ -114,7 +114,7 @@ public class EhrServiceImpl implements EhrPortType {
     @Override
     public GetCareHistoryResponse getCareHistory(GetCareHistoryRequest in)
             throws UnknownPatientFault_Exception {
-        PatientRow patient = patientOuFault(in.getPatientId());
+        PatientRow patient = patientOrFault(in.getPatientId());
 
         GetCareHistoryResponse out = new GetCareHistoryResponse();
         jdbc.query("""
@@ -136,8 +136,8 @@ public class EhrServiceImpl implements EhrPortType {
     @Override
     public CompareBenefitsResponse compareBenefits(CompareBenefitsRequest in)
             throws UnknownPatientFault_Exception, CoverageExpiredFault_Exception {
-        PatientRow patient = patientOuFault(in.getPatientId());
-        verifierDroitsOuverts(patient);
+        PatientRow patient = patientOrFault(in.getPatientId());
+        hasOpenCoverage(patient);
 
         Map<String, String> a = garanties(patient.id(), in.getPriseEnChargeIdA());
         Map<String, String> b = garanties(patient.id(), in.getPriseEnChargeIdB());
@@ -162,7 +162,7 @@ public class EhrServiceImpl implements EhrPortType {
 
     // ------------------------------------------------------------------ utilitaires
 
-    private PatientRow patientOuFault(String patientId) throws UnknownPatientFault_Exception {
+    private PatientRow patientOrFault(String patientId) throws UnknownPatientFault_Exception {
         return jdbc.query("SELECT id, taux_remboursement, date_fin_droits FROM patient WHERE id = ?",
                         (rs, i) -> new PatientRow(rs.getString("id"), rs.getInt("taux_remboursement"),
                                 rs.getDate("date_fin_droits").toLocalDate()), patientId)
@@ -174,7 +174,7 @@ public class EhrServiceImpl implements EhrPortType {
                 });
     }
 
-    private void verifierDroitsOuverts(PatientRow patient) throws CoverageExpiredFault_Exception {
+    private void hasOpenCoverage(PatientRow patient) throws CoverageExpiredFault_Exception {
         if (patient.finDroits().isBefore(LocalDate.now(TUNIS))) {
             CoverageExpiredFault detail = new CoverageExpiredFault();
             detail.setPatientId(patient.id());
@@ -184,7 +184,7 @@ public class EhrServiceImpl implements EhrPortType {
         }
     }
 
-    private boolean acteConnu(String code) {
+    private boolean knownAct(String code) {
         Integer n = jdbc.queryForObject("SELECT count(*) FROM acte_nomenclature WHERE code = ?", Integer.class, code);
         return n != null && n > 0;
     }

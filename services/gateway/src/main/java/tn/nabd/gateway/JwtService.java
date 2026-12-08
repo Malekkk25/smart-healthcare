@@ -26,7 +26,7 @@ public class JwtService {
         return ttlSeconds;
     }
 
-    public String emettre(String username, String role, String patientId) {
+    public String issue(String username, String role, String patientId) {
         Instant now = Instant.now();
         var builder = Jwts.builder()
                 .subject(username)
@@ -40,7 +40,7 @@ public class JwtService {
     }
 
     /** @throws JwtException si le jeton est invalide, falsifié ou expiré */
-    public Claims verifier(String token) {
+    public Claims verify(String token) {
         return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
     }
 }

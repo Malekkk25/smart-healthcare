@@ -12,7 +12,7 @@ Projet SOC (Service Oriented Computing) réalisé en binôme : une plateforme de
 | `graphql-dashboard` | Tableau de bord médecin (GraphQL, subscription) | 8083 | B | livré |
 | `grpc-telemetry` | Télémétrie, score NEWS2 et alertes (gRPC) | 9090 | B | livré |
 | `orchestrator` | Workflow d'urgence : saga, reprises, mode dégradé, SSE | 8085 | B | livré |
-| `triage` | Score de risque et résumé de la fiche (IA avec repli) | 8086 | B | livré |
+| `ai-triage` | Score de risque et résumé de la fiche (IA avec repli) | 8086 | B | livré |
 | `web-client` | Interface web (React) | 3000 | A | livré |
 
 Documents :
@@ -33,7 +33,7 @@ docs/                         Rapports et documentation
 infra/postgres/               Initialisation PostgreSQL (une base par service)
 services/                     Un dossier par service
 tools/                        Simulateur de capteurs, stubs, tests de bout en bout et de panne
-web-client/                       Client web React
+web-client/                    Client web React
 ```
 
 ## Démarrage
@@ -82,19 +82,19 @@ docker run --rm -v "$PWD:/repo" -v sh-m2cache:/root/.m2 -w /repo/services/rest-p
 
 ## Glossaire des noms
 
-Le projet s'appelle **Nabd** (« pouls » en arabe). Chaque composant porte un nom français qui dit son rôle.
+Le projet s'appelle **Nabd** (« pouls » en arabe). Les composants, classes et opérations portent des noms anglais qui disent leur rôle.
 
-| Nom | Rôle | Technologie |
+| Composant | Rôle | Technologie |
 |---|---|---|
 | `gateway` | porte d'entrée : JWT, rôles, limitation de débit | Spring Cloud Gateway |
-| `soap-ehr` | soap-ehr des assurés et droits CNAM | SOAP |
-| `rest-portal` | rest-portal du patient : rendez-vous, ordonnances, secours, agenda du médecin | REST |
-| `graphql-dashboard` | tableau de graphql-dashboard du médecin | GraphQL |
-| `grpc-telemetry` | grpc-telemetry des constantes vitales, score NEWS2 | gRPC |
-| `orchestrator` | régulation des urgences (comme un centre 15) | orchestrateur |
-| `triage` | triage du risque et résumé de la fiche | service IA |
-| `capteurs` | capteurs virtuels | simulateur |
-| `web-client` | façade web | React |
+| `soap-ehr` | dossier médical électronique et droits CNAM | SOAP |
+| `rest-portal` | portail du patient : rendez-vous, ordonnances, urgences, agenda du médecin | REST |
+| `graphql-dashboard` | tableau de bord du médecin | GraphQL |
+| `grpc-telemetry` | constantes vitales, score NEWS2, alertes | gRPC |
+| `orchestrator` | workflow d'urgence (comme un centre 15) | orchestrateur |
+| `ai-triage` | score de risque et résumé de la fiche | service IA |
+| `sensor-simulator` | capteurs virtuels | simulateur |
+| `web-client` | interface web | React |
 
 Opérations principales : `checkCoverage`, `submitClaim`, `getCareHistory`, `compareBenefits` (SOAP) ;
 `patients`, `patient`, `alertCreated` (GraphQL) ; `StreamVitals`, `SubscribeAlerts` (gRPC) ;

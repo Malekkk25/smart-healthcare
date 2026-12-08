@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app import summary
 from app.main import app
-from app.scoring import age, niveau, score_risque
+from app.scoring import age, risk_level, risk_score
 
 client = TestClient(app)
 
@@ -36,61 +36,61 @@ def test_age():
 
 
 def test_niveaux():
-    assert niveau(100) == "CRITIQUE" and niveau(80) == "CRITIQUE"
-    assert niveau(79) == "ELEVEE" and niveau(60) == "ELEVEE"
-    assert niveau(59) == "MOYENNE" and niveau(35) == "MOYENNE"
-    assert niveau(34) == "FAIBLE" and niveau(0) == "FAIBLE"
+    assert risk_level(100) == "CRITIQUE" and risk_level(80) == "CRITIQUE"
+    assert risk_level(79) == "ELEVEE" and risk_level(60) == "ELEVEE"
+    assert risk_level(59) == "MOYENNE" and risk_level(35) == "MOYENNE"
+    assert risk_level(34) == "FAIBLE" and risk_level(0) == "FAIBLE"
 
 
 def test_patient_a_haut_risque_est_critique():
-    r = score_risque(PATIENT_RECORD, TODAY)
+    r = risk_score(PATIENT_RECORD, TODAY)
     assert r["riskLevel"] == "CRITIQUE"
     assert 80 <= r["riskScore"] <= 100
     assert any("NEWS2 9" in f for f in r["facteurs"])
 
 
 def test_le_score_est_deterministe():
-    assert score_risque(PATIENT_RECORD, TODAY) == score_risque(PATIENT_RECORD, TODAY)
+    assert risk_score(PATIENT_RECORD, TODAY) == risk_score(PATIENT_RECORD, TODAY)
 
 
 def test_un_patient_jeune_et_stable_a_un_risque_faible():
     fiche = {"alerte": {"severity": "FAIBLE", "news2Score": 1}, "patient": {"dateNaissance": "1999-01-01", "niveauRisque": "FAIBLE"}}
-    assert score_risque(fiche, TODAY)["riskLevel"] == "FAIBLE"
+    assert risk_score(fiche, TODAY)["riskLevel"] == "FAIBLE"
 
 
 def test_le_score_ne_depasse_jamais_100():
     fiche = {"alerte": {"severity": "CRITIQUE", "news2Score": 20}, "patient": PATIENT_RECORD["patient"]}
-    assert score_risque(fiche, TODAY)["riskScore"] == 100
+    assert risk_score(fiche, TODAY)["riskScore"] == 100
 
 
 def test_une_fiche_vide_ne_plante_pas():
-    r = score_risque({}, TODAY)
+    r = risk_score({}, TODAY)
     assert r["riskScore"] == 0 and r["riskLevel"] == "FAIBLE"
 
 
 def test_l_age_et_la_pathologie_augmentent_le_score():
     base = {"alerte": {"severity": "ELEVEE", "news2Score": 5}, "patient": {"dateNaissance": "1999-01-01"}}
     age_risque = {"alerte": base["alerte"], "patient": {"dateNaissance": "1940-01-01", "pathologie": "BPCO"}}
-    assert score_risque(age_risque, TODAY)["riskScore"] > score_risque(base, TODAY)["riskScore"]
+    assert risk_score(age_risque, TODAY)["riskScore"] > risk_score(base, TODAY)["riskScore"]
 
 
 # ------------------------------------------------------------------ résumé
 
 def test_le_resume_de_repli_contient_les_faits_essentiels():
-    score = score_risque(PATIENT_RECORD, TODAY)
-    texte = summary.resume_modele(PATIENT_RECORD, score)
+    score = risk_score(PATIENT_RECORD, TODAY)
+    texte = summary.template_summary(PATIENT_RECORD, score)
     for attendu in ("Sarra Bouzid", "cardiologie", "NEWS2 9", "AMB-03", "7 min", "Amiodarone", "CRITIQUE"):
         assert attendu in texte, attendu
 
 
 def test_le_resume_signale_l_absence_d_envoi():
     fiche = {"alerte": {"severity": "CRITIQUE", "news2Score": 8}, "intervention": {}, "patient": {"nom": "X"}}
-    assert "intervention manuelle requise" in summary.resume_modele(fiche, score_risque(fiche, TODAY))
+    assert "intervention manuelle requise" in summary.template_summary(fiche, risk_score(fiche, TODAY))
 
 
 def test_sans_cle_d_api_le_repli_est_utilise(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    texte, source = summary.resumer(PATIENT_RECORD, score_risque(PATIENT_RECORD, TODAY))
+    texte, source = summary.summarize(PATIENT_RECORD, risk_score(PATIENT_RECORD, TODAY))
     assert source == "modele-de-phrases" and "Sarra Bouzid" in texte
 
 
@@ -104,7 +104,7 @@ def test_le_modele_de_langage_est_utilise_quand_il_repond(monkeypatch):
                               request=httpx.Request("POST", url))
 
     monkeypatch.setattr(httpx.Client, "post", faux_post)
-    texte, source = summary.resumer(PATIENT_RECORD, score_risque(PATIENT_RECORD, TODAY))
+    texte, source = summary.summarize(PATIENT_RECORD, risk_score(PATIENT_RECORD, TODAY))
     assert (texte, source) == ("Résumé rédigé par le modèle.", "llm")
     assert appels["headers"]["x-api-key"] == "cle-de-test"
     assert appels["json"]["messages"][0]["role"] == "user"
@@ -121,7 +121,7 @@ def test_une_panne_du_modele_n_empeche_jamais_le_resume(monkeypatch, panne):
         raise panne
 
     monkeypatch.setattr(httpx.Client, "post", en_panne)
-    texte, source = summary.resumer(PATIENT_RECORD, score_risque(PATIENT_RECORD, TODAY))
+    texte, source = summary.summarize(PATIENT_RECORD, risk_score(PATIENT_RECORD, TODAY))
     assert source == "modele-de-phrases" and "Sarra Bouzid" in texte
 
 
@@ -129,14 +129,14 @@ def test_une_erreur_http_du_modele_declenche_le_repli(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "cle-de-test")
     monkeypatch.setattr(httpx.Client, "post", lambda self, url, **kw: httpx.Response(
         529, json={"error": "surcharge"}, request=httpx.Request("POST", url)))
-    assert summary.resumer(PATIENT_RECORD, score_risque(PATIENT_RECORD, TODAY))[1] == "modele-de-phrases"
+    assert summary.summarize(PATIENT_RECORD, risk_score(PATIENT_RECORD, TODAY))[1] == "modele-de-phrases"
 
 
 def test_une_reponse_vide_du_modele_declenche_le_repli(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "cle-de-test")
     monkeypatch.setattr(httpx.Client, "post", lambda self, url, **kw: httpx.Response(
         200, json={"content": []}, request=httpx.Request("POST", url)))
-    assert summary.resumer(PATIENT_RECORD, score_risque(PATIENT_RECORD, TODAY))[1] == "modele-de-phrases"
+    assert summary.summarize(PATIENT_RECORD, risk_score(PATIENT_RECORD, TODAY))[1] == "modele-de-phrases"
 
 
 # ------------------------------------------------------------------ API

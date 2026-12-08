@@ -23,8 +23,8 @@ import org.slf4j.MDC;
 import tn.nabd.orchestrator.Model.Step;
 import tn.nabd.orchestrator.Model.Intervention;
 import tn.nabd.orchestrator.Ports.DispatchOutcome;
-import tn.nabd.orchestrator.Ports.DossierPort;
-import tn.nabd.orchestrator.Ports.DroitsOutcome;
+import tn.nabd.orchestrator.Ports.RecordPort;
+import tn.nabd.orchestrator.Ports.CoverageOutcome;
 import tn.nabd.orchestrator.Ports.EhrPort;
 import tn.nabd.orchestrator.Ports.NoResourceException;
 import tn.nabd.orchestrator.Ports.PortalPort;
@@ -46,7 +46,7 @@ public class InterventionEngine {
 
     private static final Logger log = LoggerFactory.getLogger(InterventionEngine.class);
 
-    public record Settings(String defaultActe, int attempts, long waitMs, long deferredDelaySeconds, int deferredMaxAttempts) {}
+    public record Settings(String defaultAct, int attempts, long waitMs, long deferredDelaySeconds, int deferredMaxAttempts) {}
 
     public record Started(Intervention workflow, boolean created) {}
 
@@ -63,7 +63,7 @@ public class InterventionEngine {
     private final EventHub hub;
     private final EhrPort ehr;
     private final PortalPort portal;
-    private final DossierPort dossier;
+    private final RecordPort dossier;
     private final TriagePort triage;
     private final Settings settings;
     private final Executor executor;
@@ -73,7 +73,7 @@ public class InterventionEngine {
     private final CircuitBreaker restBreaker = breaker("rest");
     private final CircuitBreaker graphqlBreaker = breaker("graphql");
 
-    public InterventionEngine(InterventionRepository repo, EventHub hub, EhrPort ehr, PortalPort portal, DossierPort dossier,
+    public InterventionEngine(InterventionRepository repo, EventHub hub, EhrPort ehr, PortalPort portal, RecordPort dossier,
                           TriagePort triage, Settings settings, Executor executor, MeterRegistry metrics) {
         this.repo = repo;
         this.hub = hub;
@@ -115,10 +115,10 @@ public class InterventionEngine {
         MDC.put("correlationId", w.correlationId());
         MDC.put("alertId", w.alertId());
         try {
-            safe(w, Model.DETECTION, this::stepAlerte);
-            safe(w, Model.COVERAGE, this::stepDroits);
-            safe(w, Model.DISPATCH, this::stepPriseEnCharge);
-            safe(w, Model.PATIENT_RECORD, this::stepFiche);
+            safe(w, Model.DETECTION, this::stepAlert);
+            safe(w, Model.COVERAGE, this::stepCoverage);
+            safe(w, Model.DISPATCH, this::stepDispatch);
+            safe(w, Model.PATIENT_RECORD, this::stepRecord);
             finish(interventionId);
         } finally {
             MDC.remove("correlationId");
@@ -138,19 +138,19 @@ public class InterventionEngine {
 
     // =================================================================== étape 1 : DETECTION
 
-    private void stepAlerte(Intervention w) {
+    private void stepAlert(Intervention w) {
         setStep(w, Model.DETECTION, "SUCCEEDED", 1, "NEWS2 = " + w.news2Score() + (w.reason() == null ? "" : " : " + w.reason()));
     }
 
     // =================================================================== étape 2 : COVERAGE (SOAP, mode dégradé)
 
-    private void stepDroits(Intervention w) {
+    private void stepCoverage(Intervention w) {
         setStep(w, Model.COVERAGE, "RUNNING", 0, null);
         AtomicInteger attempts = new AtomicInteger();
         try {
-            DroitsOutcome o = resilient(soapBreaker, attempts,
-                    () -> ehr.verifierDroits(w.patientId(), settings.defaultActe(), w.correlationId()));
-            setStep(w, Model.COVERAGE, "SUCCEEDED", attempts.get(), describeDroits(w, o));
+            CoverageOutcome o = resilient(soapBreaker, attempts,
+                    () -> ehr.checkCoverage(w.patientId(), settings.defaultAct(), w.correlationId()));
+            setStep(w, Model.COVERAGE, "SUCCEEDED", attempts.get(), describeCoverage(w, o));
         } catch (RuntimeException e) {
             // Mode dégradé : on continue, les droits seront vérifiés après coup
             repo.addPending(w.id(), KIND_DROITS, settings.deferredDelaySeconds());
@@ -160,7 +160,7 @@ public class InterventionEngine {
         }
     }
 
-    private String describeDroits(Intervention w, DroitsOutcome o) {
+    private String describeCoverage(Intervention w, CoverageOutcome o) {
         if (o.isFault()) {
             // Un Fault métier est un résultat, pas une panne : l'assurance ne bloque pas les secours
             return "CoverageExpiredFault".equals(o.fault())
@@ -170,7 +170,7 @@ public class InterventionEngine {
         if (!o.ouverts()) return "acte non pris en charge : " + o.motif();
         String detail = "droits ouverts, remboursement " + o.taux() + " %";
         try {
-            detail += ", " + ehr.compterActes(w.patientId(), w.correlationId()) + " acte(s) certifié(s)";
+            detail += ", " + ehr.countActs(w.patientId(), w.correlationId()) + " acte(s) certifié(s)";
         } catch (RuntimeException ignored) {
             // historique facultatif
         }
@@ -179,7 +179,7 @@ public class InterventionEngine {
 
     // =================================================================== étape 3 : PRISE EN CHARGE (REST)
 
-    private void stepPriseEnCharge(Intervention w) {
+    private void stepDispatch(Intervention w) {
         setStep(w, Model.DISPATCH, "RUNNING", 0, null);
         AtomicInteger attempts = new AtomicInteger();
         double[] home = HomeLocation.of(w.patientId());
@@ -203,12 +203,12 @@ public class InterventionEngine {
             setStep(w, Model.DISPATCH, "FAILED", attempts.get(), "demande refusée : " + e.getMessage());
             raiseAdmin(w, "Envoi refusé pour " + w.patientId() + " : " + e.getMessage());
         } catch (RuntimeException e) {
-            repli(w, attempts.get(), e);
+            fallback(w, attempts.get(), e);
         }
     }
 
     /** Repli : après les essais, on réserve un créneau d'urgence et on alerte l'administrateur. */
-    private void repli(Intervention w, int attempts, RuntimeException cause) {
+    private void fallback(Intervention w, int attempts, RuntimeException cause) {
         metrics.counter("orchestrator_fallback_total", "step", Model.DISPATCH).increment();
         log.warn("envoi d'ambulance impossible après {} essai(s) ({}), repli sur un créneau d'urgence", attempts, cause.toString());
         try {
@@ -225,13 +225,13 @@ public class InterventionEngine {
 
     // =================================================================== étape 4 : PATIENT_RECORD (GraphQL + IA)
 
-    private void stepFiche(Intervention w) {
+    private void stepRecord(Intervention w) {
         setStep(w, Model.PATIENT_RECORD, "RUNNING", 0, null);
         AtomicInteger attempts = new AtomicInteger();
         try {
             Map<String, Object> fiche = buildFiche(w, attempts);
             repo.setDossier(w.id(), fiche);
-            setStep(w, Model.PATIENT_RECORD, "SUCCEEDED", attempts.get(), "fiche envoyée au médecin" + niveau(fiche));
+            setStep(w, Model.PATIENT_RECORD, "SUCCEEDED", attempts.get(), "fiche envoyée au médecin" + level(fiche));
         } catch (RuntimeException e) {
             repo.addPending(w.id(), KIND_FICHE, settings.deferredDelaySeconds());
             metrics.counter("orchestrator_fallback_total", "step", Model.PATIENT_RECORD).increment();
@@ -241,7 +241,7 @@ public class InterventionEngine {
     }
 
     @SuppressWarnings("unchecked")
-    private static String niveau(Map<String, Object> fiche) {
+    private static String level(Map<String, Object> fiche) {
         Object t = fiche.get("triage");
         return t instanceof Map<?, ?> m && m.get("riskLevel") != null ? " (risque " + m.get("riskLevel") + ")" : "";
     }
@@ -267,12 +267,12 @@ public class InterventionEngine {
         fiche.put("alerte", alerte);
         fiche.put("intervention", intervention);
         fiche.put("patient", patient);
-        fiche.put("triage", triageOuModele(w, fiche));
+        fiche.put("triage", triageOrFallback(w, fiche));
         return fiche;
     }
 
     /** Résumé IA ; repli obligatoire sur un texte généré localement si le service IA est indisponible. */
-    private Map<String, Object> triageOuModele(Intervention w, Map<String, Object> fiche) {
+    private Map<String, Object> triageOrFallback(Intervention w, Map<String, Object> fiche) {
         try {
             Map<String, Object> r = triage.triage(fiche, w.correlationId());
             if (r != null && r.get("summary") != null) return r;
@@ -343,8 +343,8 @@ public class InterventionEngine {
             }
             MDC.put("correlationId", w.correlationId());
             try {
-                if (KIND_DROITS.equals(p.kind())) replayDroits(w);
-                else if (KIND_FICHE.equals(p.kind())) replayFiche(w);
+                if (KIND_DROITS.equals(p.kind())) replayCoverage(w);
+                else if (KIND_FICHE.equals(p.kind())) replayRecord(w);
                 repo.finishPending(p.id(), "DONE");
                 refreshStatus(w.id());
             } catch (RuntimeException e) {
@@ -361,16 +361,16 @@ public class InterventionEngine {
         }
     }
 
-    private void replayDroits(Intervention w) {
-        DroitsOutcome o = ehr.verifierDroits(w.patientId(), settings.defaultActe(), w.correlationId());
-        setStep(w, Model.COVERAGE, "SUCCEEDED", 1, "vérifié après coup : " + describeDroits(w, o));
+    private void replayCoverage(Intervention w) {
+        CoverageOutcome o = ehr.checkCoverage(w.patientId(), settings.defaultAct(), w.correlationId());
+        setStep(w, Model.COVERAGE, "SUCCEEDED", 1, "vérifié après coup : " + describeCoverage(w, o));
         log.info("droits vérifiés après coup pour {}", w.patientId());
     }
 
-    private void replayFiche(Intervention w) {
+    private void replayRecord(Intervention w) {
         Map<String, Object> fiche = buildFiche(w, new AtomicInteger());
         repo.setDossier(w.id(), fiche);
-        setStep(w, Model.PATIENT_RECORD, "SUCCEEDED", 1, "fiche rejouée et envoyée au médecin" + niveau(fiche));
+        setStep(w, Model.PATIENT_RECORD, "SUCCEEDED", 1, "fiche rejouée et envoyée au médecin" + level(fiche));
         log.info("fiche rejouée pour {}", w.patientId());
     }
 

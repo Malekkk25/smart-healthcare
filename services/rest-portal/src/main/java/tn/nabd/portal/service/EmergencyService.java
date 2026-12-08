@@ -8,8 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.nabd.portal.Dtos.Ambulance;
 import tn.nabd.portal.Dtos.Position;
-import tn.nabd.portal.Dtos.UrgenceDemande;
-import tn.nabd.portal.Dtos.UrgenceReponse;
+import tn.nabd.portal.Dtos.EmergencyRequest;
+import tn.nabd.portal.Dtos.EmergencyResponse;
 import tn.nabd.portal.web.ApiException;
 
 @Service
@@ -35,13 +35,13 @@ public class EmergencyService {
 
     @Transactional
     public List<Ambulance> listAmbulances() {
-        libererAmbulancesTerminees();
+        releaseFinishedAmbulances();
         return jdbc.query("SELECT id, statut, latitude, longitude FROM ambulance ORDER BY id",
                 (rs, i) -> new Ambulance(rs.getString("id"), rs.getString("statut"),
                         new Position(rs.getDouble("latitude"), rs.getDouble("longitude"))));
     }
 
-    private void libererAmbulancesTerminees() {
+    private void releaseFinishedAmbulances() {
         jdbc.update("""
                 UPDATE ambulance SET statut = 'DISPONIBLE', occupee_jusqua = NULL
                 WHERE statut = 'EN_INTERVENTION' AND occupee_jusqua IS NOT NULL AND occupee_jusqua < now()""");
@@ -50,18 +50,18 @@ public class EmergencyService {
     // ---------------------------------------------------------------- envoi d'urgence
 
     @Transactional
-    public UrgenceReponse declencher(UrgenceDemande d) {
+    public EmergencyResponse trigger(EmergencyRequest d) {
         // Sérialise les appels portant sur la même alerte (réessais de l'orchestrateur)
         jdbc.queryForList("SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(?))) t", d.alertId());
 
-        UrgenceReponse existant = dispatchExistant(d.alertId());
+        EmergencyResponse existant = dispatchExistant(d.alertId());
         if (existant != null) {
             log.info("dispatch idempotent alertId={} -> {}", d.alertId(), existant.dispatchId());
             return existant;
         }
 
-        patients.obtenir(d.patientId());
-        libererAmbulancesTerminees();
+        patients.getById(d.patientId());
+        releaseFinishedAmbulances();
 
         double lat = d.location().latitude();
         double lon = d.location().longitude();
@@ -92,9 +92,9 @@ public class EmergencyService {
                     eta + MARGE_OCCUPATION_MIN, ambulanceId);
         } else {
             // Aucune ambulance : bascule sur un créneau d'urgence
-            String slot = appointments.reserverCreneauUrgence();
+            String slot = appointments.bookEmergencySlot();
             if (slot == null) {
-                throw ApiException.conflit("AUCUNE_RESSOURCE_DISPONIBLE",
+                throw ApiException.conflict("AUCUNE_RESSOURCE_DISPONIBLE",
                         "Aucune ambulance disponible et aucun créneau d'urgence libre.");
             }
             rdvUrgence = appointments.createAppointmentSurCreneauReserve(d.patientId(), slot,
@@ -109,14 +109,14 @@ public class EmergencyService {
 
         log.info("dispatch {} alertId={} patient={} -> ambulance={} eta={} repli={}", dispatchId, d.alertId(),
                 d.patientId(), ambulanceId, eta, rdvUrgence);
-        return new UrgenceReponse(dispatchId, ambulanceId, eta, rdvUrgence);
+        return new EmergencyResponse(dispatchId, ambulanceId, eta, rdvUrgence);
     }
 
-    private UrgenceReponse dispatchExistant(String alertId) {
+    private EmergencyResponse dispatchExistant(String alertId) {
         return jdbc.query("""
                         SELECT id, ambulance_id, eta_minutes, fallback_appointment_id FROM dispatch
                         WHERE alert_id = ?""",
-                (rs, i) -> new UrgenceReponse(rs.getString("id"), rs.getString("ambulance_id"),
+                (rs, i) -> new EmergencyResponse(rs.getString("id"), rs.getString("ambulance_id"),
                         (Integer) rs.getObject("eta_minutes"), rs.getString("fallback_appointment_id")),
                 alertId).stream().findFirst().orElse(null);
     }

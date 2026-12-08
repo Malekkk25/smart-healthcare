@@ -38,9 +38,9 @@ public class AccessRules {
     private static final Set<String> PATIENT_OU_ADMIN = Set.of(PATIENT, ADMIN);
 
     private final List<Rule> rules = List.of(
-            publique(HttpMethod.POST, "/api/auth/login"),
-            publique(HttpMethod.GET, "/actuator/health"),
-            publique(HttpMethod.GET, "/actuator/prometheus"), // métriques, lues par Prometheus
+            isPublic(HttpMethod.POST, "/api/auth/login"),
+            isPublic(HttpMethod.GET, "/actuator/health"),
+            isPublic(HttpMethod.GET, "/actuator/prometheus"), // métriques, lues par Prometheus
 
             // Portail REST : vue FHIR en lecture seule (un patient ne lit que ses propres ressources)
             rule(Set.of(HttpMethod.GET), "/api/portal/fhir/Patient/{id}", TOUS, "id", null),
@@ -72,12 +72,12 @@ public class AccessRules {
         return new Rule(methods, PARSER.parse(pattern), roles, false, selfVar, selfQuery);
     }
 
-    private static Rule publique(HttpMethod method, String pattern) {
+    private static Rule isPublic(HttpMethod method, String pattern) {
         return new Rule(Set.of(method), PARSER.parse(pattern), Set.of(), true, null, null);
     }
 
     /** @return la règle correspondante, ou null si la route n'est pas déclarée */
-    public Match trouver(HttpMethod method, String path) {
+    public Match find(HttpMethod method, String path) {
         PathContainer container = PathContainer.parsePath(path);
         for (Rule r : rules) {
             if (!r.methods().isEmpty() && !r.methods().contains(method)) {

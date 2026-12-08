@@ -52,20 +52,20 @@ public class AuthorizationFilter implements WebFilter {
             h.remove("X-Patient-Id");
         })).build();
 
-        AccessRules.Match match = rules.trouver(method, path);
+        AccessRules.Match match = rules.find(method, path);
         if (match != null && match.rule().pub()) {
             return chain.filter(propre);
         }
 
-        String token = extraireJeton(propre);
+        String token = extractToken(propre);
         if (token == null) {
-            return refuser(propre, null, HttpStatus.UNAUTHORIZED, "NON_AUTHENTIFIE", "Jeton JWT absent.");
+            return refuse(propre, null, HttpStatus.UNAUTHORIZED, "NON_AUTHENTIFIE", "Jeton JWT absent.");
         }
         Claims claims;
         try {
-            claims = jwt.verifier(token);
+            claims = jwt.verify(token);
         } catch (JwtException | IllegalArgumentException e) {
-            return refuser(propre, null, HttpStatus.UNAUTHORIZED, "NON_AUTHENTIFIE", "Jeton JWT invalide ou expiré.");
+            return refuse(propre, null, HttpStatus.UNAUTHORIZED, "NON_AUTHENTIFIE", "Jeton JWT invalide ou expiré.");
         }
         String user = claims.getSubject();
         String role = claims.get("role", String.class);
@@ -74,18 +74,18 @@ public class AuthorizationFilter implements WebFilter {
         if (match != null) {
             var rule = match.rule();
             if (!rule.roles().isEmpty() && !rule.roles().contains(role)) {
-                return refuser(propre, user, HttpStatus.FORBIDDEN, "ACCES_REFUSE",
+                return refuse(propre, user, HttpStatus.FORBIDDEN, "ACCES_REFUSE",
                         "Le rôle " + role + " n'a pas accès à cette ressource.");
             }
             if (AccessRules.PATIENT.equals(role)) {
                 if (rule.selfVar() != null && !match.variables().get(rule.selfVar()).equals(patientId)) {
-                    return refuser(propre, user, HttpStatus.FORBIDDEN, "ACCES_REFUSE",
+                    return refuse(propre, user, HttpStatus.FORBIDDEN, "ACCES_REFUSE",
                             "Un patient ne peut accéder qu'à ses propres données.");
                 }
                 if (rule.selfQuery() != null) {
                     String demande = request.getQueryParams().getFirst(rule.selfQuery());
                     if (demande != null && !demande.equals(patientId)) {
-                        return refuser(propre, user, HttpStatus.FORBIDDEN, "ACCES_REFUSE",
+                        return refuse(propre, user, HttpStatus.FORBIDDEN, "ACCES_REFUSE",
                                 "Un patient ne peut accéder qu'à ses propres données.");
                     }
                 }
@@ -106,7 +106,7 @@ public class AuthorizationFilter implements WebFilter {
     }
 
     /** Authorization: Bearer ... ; pour les WebSocket (pas d'en-tête possible dans le navigateur) : ?access_token= */
-    private static String extraireJeton(ServerWebExchange exchange) {
+    private static String extractToken(ServerWebExchange exchange) {
         String auth = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         if (auth != null && auth.regionMatches(true, 0, "Bearer ", 0, 7)) {
             return auth.substring(7).trim();
@@ -118,12 +118,12 @@ public class AuthorizationFilter implements WebFilter {
         return null;
     }
 
-    private Mono<Void> refuser(ServerWebExchange exchange, String user, HttpStatus status, String code,
+    private Mono<Void> refuse(ServerWebExchange exchange, String user, HttpStatus status, String code,
                                String message) {
         audit.warn("AUDIT user={} {} {} -> {} {} correlationId={}", user, exchange.getRequest().getMethod(),
                 exchange.getRequest().getPath().pathWithinApplication().value(), status.value(), code,
                 ApiErrors.correlationId(exchange));
-        return ApiErrors.ecrire(exchange, status, code, message);
+        return ApiErrors.write(exchange, status, code, message);
     }
 
     private static Object statut(ServerWebExchange exchange) {

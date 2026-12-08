@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.nabd.portal.Dtos.AgendaEntry;
-import tn.nabd.portal.Dtos.Creneau;
-import tn.nabd.portal.Dtos.RendezVous;
-import tn.nabd.portal.Dtos.RendezVousCreation;
-import tn.nabd.portal.Dtos.RendezVousModification;
+import tn.nabd.portal.Dtos.Slot;
+import tn.nabd.portal.Dtos.Appointment;
+import tn.nabd.portal.Dtos.AppointmentRequest;
+import tn.nabd.portal.Dtos.AppointmentUpdate;
 import tn.nabd.portal.service.AppointmentService;
 import tn.nabd.portal.web.AccessControl;
 
@@ -36,70 +36,70 @@ public class AppointmentController {
     }
 
     @GetMapping("/slots")
-    public List<Creneau> creneaux(@RequestParam(required = false) String doctorId,
+    public List<Slot> slots(@RequestParam(required = false) String doctorId,
                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                                   LocalDate date) {
-        return service.creneauxLibres(doctorId, date);
+        return service.freeSlots(doctorId, date);
     }
 
     @GetMapping("/appointments")
-    public List<RendezVous> lister(@RequestParam String patientId,
+    public List<Appointment> list(@RequestParam String patientId,
                                    @RequestHeader(value = ROLE, required = false) String role,
                                    @RequestHeader(value = PATIENT, required = false) String appelant) {
-        AccessControl.verifierPatient(role, appelant, patientId);
-        return service.listerParPatient(patientId);
+        AccessControl.verifyPatient(role, appelant, patientId);
+        return service.listByPatient(patientId);
     }
 
     @GetMapping("/agenda")
     public List<AgendaEntry> agenda(@RequestParam String doctorId,
                                            @RequestHeader(value = ROLE, required = false) String role) {
         if ("PATIENT".equals(role)) {
-            throw tn.nabd.portal.web.ApiException.interdit("L'agenda est réservé au personnel soignant.");
+            throw tn.nabd.portal.web.ApiException.forbidden("L'agenda est réservé au personnel soignant.");
         }
         return service.doctorAgenda(doctorId);
     }
 
     @PostMapping("/appointments")
-    public ResponseEntity<RendezVous> creer(@Valid @RequestBody RendezVousCreation body,
+    public ResponseEntity<Appointment> create(@Valid @RequestBody AppointmentRequest body,
                                             @RequestHeader(value = ROLE, required = false) String role,
                                             @RequestHeader(value = PATIENT, required = false) String appelant) {
-        AccessControl.verifierPatient(role, appelant, body.patientId());
-        RendezVous rdv = service.creer(body.patientId(), body.slotId(), body.motif());
+        AccessControl.verifyPatient(role, appelant, body.patientId());
+        Appointment rdv = service.create(body.patientId(), body.slotId(), body.motif());
         return ResponseEntity.created(URI.create("/appointments/" + rdv.id())).body(rdv);
     }
 
     @GetMapping("/appointments/{id}")
-    public RendezVous consulter(@PathVariable String id,
+    public Appointment getById(@PathVariable String id,
                                 @RequestHeader(value = ROLE, required = false) String role,
                                 @RequestHeader(value = PATIENT, required = false) String appelant) {
-        RendezVous rdv = service.obtenir(id);
-        AccessControl.verifierPatient(role, appelant, rdv.patientId());
+        Appointment rdv = service.getById(id);
+        AccessControl.verifyPatient(role, appelant, rdv.patientId());
         return rdv;
     }
 
     @PutMapping("/appointments/{id}")
-    public RendezVous modifier(@PathVariable String id, @RequestBody RendezVousModification body,
+    public Appointment update(@PathVariable String id, @RequestBody AppointmentUpdate body,
                                @RequestHeader(value = ROLE, required = false) String role,
                                @RequestHeader(value = PATIENT, required = false) String appelant) {
-        AccessControl.verifierPatient(role, appelant, service.obtenir(id).patientId());
-        return service.modifier(id, body);
+        AccessControl.verifyPatient(role, appelant, service.getById(id).patientId());
+        return service.update(id, body);
     }
 
     @PostMapping("/appointments/{id}/complete")
-    public RendezVous terminer(@PathVariable String id,
+    public Appointment complete(@PathVariable String id,
                                @RequestHeader(value = ROLE, required = false) String role) {
         if ("PATIENT".equals(role)) {
-            throw tn.nabd.portal.web.ApiException.interdit("Seul le personnel soignant peut terminer une consultation.");
+            throw tn.nabd.portal.web.ApiException.forbidden("Seul le personnel soignant peut terminer une consultation.");
         }
-        return service.terminer(id);
+        return service.complete(id);
     }
 
     @DeleteMapping("/appointments/{id}")
-    public ResponseEntity<Void> annuler(@PathVariable String id,
+    public ResponseEntity<Void> cancel(@PathVariable String id,
                                         @RequestHeader(value = ROLE, required = false) String role,
                                         @RequestHeader(value = PATIENT, required = false) String appelant) {
-        AccessControl.verifierPatient(role, appelant, service.obtenir(id).patientId());
-        service.annuler(id);
+        AccessControl.verifyPatient(role, appelant, service.getById(id).patientId());
+        service.cancel(id);
         return ResponseEntity.noContent().build();
     }
 }

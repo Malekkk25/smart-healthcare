@@ -5,7 +5,7 @@ import java.util.concurrent.Executor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-import tn.nabd.orchestrator.Ports.DossierPort;
+import tn.nabd.orchestrator.Ports.RecordPort;
 import tn.nabd.orchestrator.Ports.EhrPort;
 import tn.nabd.orchestrator.Ports.PortalPort;
 import tn.nabd.orchestrator.Ports.TriagePort;
@@ -26,9 +26,9 @@ public class OrchestratorConfig {
 
     @Bean
     public InterventionEngine workflowEngine(InterventionRepository repo, EventHub hub, EhrPort ehr, PortalPort portal,
-                                         DossierPort dossier, TriagePort triage, OrchestratorProperties p,
+                                         RecordPort dossier, TriagePort triage, OrchestratorProperties p,
                                          Executor workflowExecutor, MeterRegistry metrics) {
-        var settings = new InterventionEngine.Settings(p.defaultActe(), p.attempts(), p.waitMs(),
+        var settings = new InterventionEngine.Settings(p.defaultAct(), p.attempts(), p.waitMs(),
                 p.deferredDelaySeconds(), p.deferredMaxAttempts());
         return new InterventionEngine(repo, hub, ehr, portal, dossier, triage, settings, workflowExecutor, metrics);
     }

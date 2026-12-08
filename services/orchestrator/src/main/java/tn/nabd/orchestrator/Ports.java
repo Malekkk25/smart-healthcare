@@ -35,17 +35,17 @@ public final class Ports {
      * Réponse de l'assurance. Un SOAP Fault métier (droits expirés, patient inconnu) est un RÉSULTAT, pas une panne :
      * fault vaut alors CoverageExpiredFault ou UnknownPatientFault.
      */
-    public record DroitsOutcome(boolean ouverts, Integer taux, String motif, String fault, String faultMessage) {
+    public record CoverageOutcome(boolean ouverts, Integer taux, String motif, String fault, String faultMessage) {
         public boolean isFault() {
             return fault != null;
         }
     }
 
     public interface EhrPort {
-        DroitsOutcome verifierDroits(String patientId, String codeActe, String correlationId);
+        CoverageOutcome checkCoverage(String patientId, String codeActe, String correlationId);
 
         /** Nombre d'actes certifiés du patient (dossier). */
-        int compterActes(String patientId, String correlationId);
+        int countActs(String patientId, String correlationId);
     }
 
     public record DispatchOutcome(String dispatchId, String ambulanceId, Integer etaMinutes, String fallbackAppointmentId) {}
@@ -62,8 +62,8 @@ public final class Ports {
         void cancelAppointment(String appointmentId, String correlationId);
     }
 
-    public interface DossierPort {
-        /** Profil, dernières constantes, alertes ouvertes et treatment du patient (GraphQL, une requête). */
+    public interface RecordPort {
+        /** Profil, dernières constantes, alertes ouvertes et traitement du patient (GraphQL, une requête). */
         Map<String, Object> fetch(String patientId, String correlationId);
     }
 

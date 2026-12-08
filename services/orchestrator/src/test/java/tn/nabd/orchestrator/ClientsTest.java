@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import tn.nabd.orchestrator.Ports.DispatchOutcome;
-import tn.nabd.orchestrator.Ports.DroitsOutcome;
+import tn.nabd.orchestrator.Ports.CoverageOutcome;
 import tn.nabd.orchestrator.Ports.NoResourceException;
 import tn.nabd.orchestrator.Ports.RefusedException;
 import tn.nabd.orchestrator.Ports.ServiceUnavailableException;
@@ -80,7 +80,7 @@ class ClientsTest {
     @Test
     void soapReponseNormale() throws Exception {
         var client = new SoapEhrClient(props(serve(200, "text/xml", SOAP_OK)));
-        DroitsOutcome o = client.verifierDroits("PAT-000002", "CS", "cid-1");
+        CoverageOutcome o = client.checkCoverage("PAT-000002", "CS", "cid-1");
         assertTrue(o.ouverts());
         assertEquals(80, o.taux());
         assertFalse(o.isFault());
@@ -91,7 +91,7 @@ class ClientsTest {
     @Test
     void soapDroitsExpiresEstUnResultat() throws Exception {
         var client = new SoapEhrClient(props(serve(500, "text/xml", fault("CoverageExpiredFault"))));
-        DroitsOutcome o = client.verifierDroits("PAT-000010", "C", "cid");
+        CoverageOutcome o = client.checkCoverage("PAT-000010", "C", "cid");
         assertTrue(o.isFault());
         assertEquals("CoverageExpiredFault", o.fault());
         assertEquals("Les droits CNAM du patient ont expiré", o.faultMessage());
@@ -100,13 +100,13 @@ class ClientsTest {
     @Test
     void soapPatientInconnuEstUnResultat() throws Exception {
         var client = new SoapEhrClient(props(serve(500, "text/xml", fault("UnknownPatientFault"))));
-        assertEquals("UnknownPatientFault", client.verifierDroits("PAT-000099", "C", "cid").fault());
+        assertEquals("UnknownPatientFault", client.checkCoverage("PAT-000099", "C", "cid").fault());
     }
 
     @Test
     void soapErreurTechniqueEstUnePanne() throws Exception {
         var client = new SoapEhrClient(props(serve(500, "text/html", "<html>Bad gateway</html>")));
-        assertThrows(ServiceUnavailableException.class, () -> client.verifierDroits("PAT-000002", "C", "cid"));
+        assertThrows(ServiceUnavailableException.class, () -> client.checkCoverage("PAT-000002", "C", "cid"));
     }
 
     @Test
@@ -114,26 +114,26 @@ class ClientsTest {
         String base = serve(200, "text/xml", SOAP_OK);
         server.stop(0);
         var client = new SoapEhrClient(props(base));
-        assertThrows(ServiceUnavailableException.class, () -> client.verifierDroits("PAT-000002", "C", "cid"));
+        assertThrows(ServiceUnavailableException.class, () -> client.checkCoverage("PAT-000002", "C", "cid"));
     }
 
     @Test
     void soapRefuseLesIdentifiantsSuspects() throws Exception {
         var client = new SoapEhrClient(props(serve(200, "text/xml", SOAP_OK)));
-        assertThrows(RefusedException.class, () -> client.verifierDroits("PAT-1</ehr:patientId><x/>", "C", "cid"));
+        assertThrows(RefusedException.class, () -> client.checkCoverage("PAT-1</ehr:patientId><x/>", "C", "cid"));
     }
 
     // ------------------------------------------------------------------ WS-Security
 
     @Test
     void soapSansMotDePasseDeServiceNEnvoieAucunEnteteDeSecurite() throws Exception {
-        new SoapEhrClient(props(serve(200, "text/xml", SOAP_OK), "")).verifierDroits("PAT-000002", "CS", "cid");
+        new SoapEhrClient(props(serve(200, "text/xml", SOAP_OK), "")).checkCoverage("PAT-000002", "CS", "cid");
         assertFalse(lastBody.get().contains("Security"));
     }
 
     @Test
     void soapAvecMotDePasseDeServiceEnvoieUnUsernameTokenHache() throws Exception {
-        new SoapEhrClient(props(serve(200, "text/xml", SOAP_OK), "secret")).verifierDroits("PAT-000002", "CS", "cid");
+        new SoapEhrClient(props(serve(200, "text/xml", SOAP_OK), "secret")).checkCoverage("PAT-000002", "CS", "cid");
         String xml = lastBody.get();
         assertTrue(xml.contains("<wsse:Username>ehr-client</wsse:Username>"));
         assertTrue(xml.contains("#PasswordDigest"));
@@ -145,9 +145,9 @@ class ClientsTest {
     @Test
     void chaqueAppelPorteUnNonceNeuf() throws Exception {
         var client = new SoapEhrClient(props(serve(200, "text/xml", SOAP_OK), "secret"));
-        client.verifierDroits("PAT-000002", "CS", "cid");
+        client.checkCoverage("PAT-000002", "CS", "cid");
         String premier = lastBody.get().replaceAll("(?s).*<wsse:Nonce[^>]*>([^<]*)</wsse:Nonce>.*", "$1");
-        client.verifierDroits("PAT-000002", "CS", "cid");
+        client.checkCoverage("PAT-000002", "CS", "cid");
         String second = lastBody.get().replaceAll("(?s).*<wsse:Nonce[^>]*>([^<]*)</wsse:Nonce>.*", "$1");
         assertTrue(!premier.equals(second) && !premier.isBlank(), "nonce rejoué : " + premier);
     }

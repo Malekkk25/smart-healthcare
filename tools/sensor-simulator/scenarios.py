@@ -63,7 +63,7 @@ SCENARIOS = {
 }
 
 
-def interpoler(points, step, defaut):
+def interpolate(points, step, defaut):
     """Valeur interpolée à `step` à partir de points-clés triés ; `defaut` s'il n'y en a pas."""
     if not points:
         return defaut
@@ -75,7 +75,7 @@ def interpoler(points, step, defaut):
     return points[-1][1]
 
 
-def etat(points, step):
+def state(points, step):
     """Valeur « en escalier » (conscience) à `step`."""
     courant = points[0][1]
     for s, v in points:
@@ -97,7 +97,7 @@ def base_patient(patient_id, graine):
     }
 
 
-class Trajectoire:
+class Trajectory:
     """Génère les mesures successives d'un patient pour un scénario."""
 
     def __init__(self, patient_id, scenario, graine=42):
@@ -109,11 +109,11 @@ class Trajectoire:
         self.base = base_patient(patient_id, graine)
         self.rng = random.Random(zlib.crc32(f"{patient_id}:{scenario}".encode()) ^ graine)
 
-    def mesure(self, step):
+    def reading(self, step):
         v = {}
         for champ, repos in self.base.items():
             # sans points-clés pour ce champ : constantes de repos du patient ; sinon trajectoire du scénario
-            valeur = interpoler(self.spec["keyframes"].get(champ), step, repos)
+            valeur = interpolate(self.spec["keyframes"].get(champ), step, repos)
             valeur += self.rng.uniform(-NOISE[champ], NOISE[champ])
             v[champ] = valeur
         oxygene = self.spec["oxygen_from"] is not None and step >= self.spec["oxygen_from"]
@@ -126,6 +126,6 @@ class Trajectoire:
             "diastolic_bp": int(round(v["dbp"])),
             "temperature": round(v["temp"], 1),
             "on_oxygen": oxygene,
-            "consciousness": etat(self.spec["consciousness"], step),
+            "consciousness": state(self.spec["consciousness"], step),
             "fall_detected": step in self.spec["fall_steps"],
         }

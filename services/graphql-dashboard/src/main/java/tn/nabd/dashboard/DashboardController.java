@@ -15,7 +15,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * Résolveurs du schéma contracts/dashboard.graphql :
- * profil et treatment via le REST du portail, constantes et alertes via le gRPC de télémétrie.
+ * profil et traitement via le REST du portail, constantes et alertes via le gRPC de télémétrie.
  */
 @Controller
 public class DashboardController {
@@ -51,7 +51,7 @@ public class DashboardController {
     public Mono<DataFetcherResult<List<Map<String, Object>>>> alerts(@Argument String patientId, @Argument String status,
                                                                       @Argument int limit,
                                                                       @ContextValue(required = false) String correlationId) {
-        return degrade(telemetry.alerts(patientId, status, limit, cid(correlationId)));
+        return degraded(telemetry.alerts(patientId, status, limit, cid(correlationId)));
     }
 
     // ------------------------------------------------------------------ Patient
@@ -65,14 +65,14 @@ public class DashboardController {
     @SchemaMapping(typeName = "Patient", field = "constantes")
     public Mono<DataFetcherResult<List<Map<String, Object>>>> vitals(Map<String, Object> patient, @Argument int limit,
                                                                      @ContextValue(required = false) String correlationId) {
-        return degrade(telemetry.vitals((String) patient.get("id"), limit, cid(correlationId)));
+        return degraded(telemetry.vitals((String) patient.get("id"), limit, cid(correlationId)));
     }
 
     @SchemaMapping(typeName = "Patient", field = "alerts")
     public Mono<DataFetcherResult<List<Map<String, Object>>>> patientAlerts(Map<String, Object> patient,
                                                                              @Argument String status,
                                                                              @ContextValue(required = false) String correlationId) {
-        return degrade(telemetry.alerts((String) patient.get("id"), status, 50, cid(correlationId)));
+        return degraded(telemetry.alerts((String) patient.get("id"), status, 50, cid(correlationId)));
     }
 
     @SchemaMapping(typeName = "Patient", field = "treatment")
@@ -103,12 +103,12 @@ public class DashboardController {
      * Les listes du schéma ne peuvent pas être nulles : si la télémétrie est en panne, on renvoie une liste vide
      * ET une erreur ciblée, au lieu de faire échouer toute la fiche du patient.
      */
-    private static Mono<DataFetcherResult<List<Map<String, Object>>>> degrade(Mono<List<Map<String, Object>>> source) {
+    private static Mono<DataFetcherResult<List<Map<String, Object>>>> degraded(Mono<List<Map<String, Object>>> source) {
         return source
                 .map(liste -> DataFetcherResult.<List<Map<String, Object>>>newResult().data(liste).build())
                 .onErrorResume(e -> Mono.just(DataFetcherResult.<List<Map<String, Object>>>newResult()
                         .data(List.of())
-                        .error(DashboardErrorResolver.erreur(
+                        .error(DashboardErrorResolver.errorBody(
                                 "Service de télémétrie indisponible : liste vide renvoyée", "TELEMETRIE_INDISPONIBLE"))
                         .build()));
     }

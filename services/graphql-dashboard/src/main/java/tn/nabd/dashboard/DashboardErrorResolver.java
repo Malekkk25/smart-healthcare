@@ -27,11 +27,11 @@ public class DashboardErrorResolver extends DataFetcherExceptionResolverAdapter 
                     .message("Service REST du portail indisponible")
                     .extensions(Map.of("code", "PORTAIL_INDISPONIBLE")).build();
         }
-        return null; // treatment par défaut (INTERNAL_ERROR)
+        return null; // traitement par défaut (INTERNAL_ERROR)
     }
 
     /** Erreur sans environnement de résolution (utilisée avec DataFetcherResult). */
-    static GraphQLError erreur(String message, String code) {
+    static GraphQLError errorBody(String message, String code) {
         return GraphqlErrorBuilder.newError().errorType(ErrorType.INTERNAL_ERROR).message(message)
                 .extensions(Map.of("code", code)).build();
     }

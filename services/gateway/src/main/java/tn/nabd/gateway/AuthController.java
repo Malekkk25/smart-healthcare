@@ -45,15 +45,15 @@ public class AuthController {
                     .body(ApiErrors.corps("NON_AUTHENTIFIE", "Identifiants invalides.", correlationId));
         }
         var u = utilisateur.get();
-        String token = jwt.emettre(u.username(), u.role(), u.patientId());
+        String token = jwt.issue(u.username(), u.role(), u.patientId());
         audit.info("AUDIT login réussi user={} role={} correlationId={}", u.username(), u.role(), correlationId);
 
-        Map<String, Object> reponse = new LinkedHashMap<>();
-        reponse.put("token", token);
-        reponse.put("tokenType", "Bearer");
-        reponse.put("expiresIn", jwt.ttlSeconds());
-        reponse.put("role", u.role());
-        reponse.put("patientId", u.patientId());
-        return ResponseEntity.ok(reponse);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("token", token);
+        response.put("tokenType", "Bearer");
+        response.put("expiresIn", jwt.ttlSeconds());
+        response.put("role", u.role());
+        response.put("patientId", u.patientId());
+        return ResponseEntity.ok(response);
     }
 }
