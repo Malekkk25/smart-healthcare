@@ -49,7 +49,6 @@ Le premier démarrage compile les services Java dans Docker (plusieurs minutes).
 - Gateway : <http://localhost:8080>
 - Swagger UI du portail REST : <http://localhost:8082/swagger-ui.html>
 - WSDL du service SOAP : <http://localhost:8081/ws/ehr?wsdl> (les appels SOAP exigent un en-tête WS-Security : passer par la Gateway, qui l'ajoute)
-- Annuaire UDDI (Apache jUDDI) : <http://localhost:8099/juddiv3/>, accessible seulement depuis cette machine ; `bash tools/uddi-demo.sh` y publie `EhrService` (adresse + WSDL) puis le retrouve avec `find_service`. Compte de démo `uddi`/`uddi`.
 
 Comptes de démonstration (mot de passe : `DEMO_PASSWORD` du fichier `.env`) : `patient1` (PAT-000002), `patient2` (PAT-000004), `medecin`, `admin`.
 
@@ -67,7 +66,6 @@ Grafana (compte `admin`, mot de passe `GRAFANA_PASSWORD` du `.env`) charge autom
 bash tools/smoke-test-a.sh     # sécurité, REST, FHIR, SOAP, urgences, à travers la Gateway
 bash tools/smoke-test-b.sh     # chaîne d'urgence : capteurs -> alerte -> 4 étapes -> fiche chez le médecin
 bash tools/chaos-demo.sh       # coupe le SOAP, le GraphQL, l'IA puis le REST pendant une intervention
-bash tools/uddi-demo.sh        # publie le service SOAP dans l'annuaire UDDI puis le recherche
 ```
 
 Démonstration : `bash tools/reset-demo.sh` puis voir [`docs/DEMO.md`](docs/DEMO.md).
