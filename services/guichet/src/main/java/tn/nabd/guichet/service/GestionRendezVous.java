@@ -11,6 +11,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -87,27 +88,54 @@ public class GestionRendezVous {
 
     // ---------------------------------------------------------------- rendez-vous
 
+    /**
+     * Un rendez-vous confirmé dont le créneau est terminé passe à TERMINE. Appelé chaque minute et avant chaque
+     * lecture, pour que le statut soit juste même si la tâche planifiée n'a pas encore tourné.
+     */
+    @Scheduled(fixedDelay = 60_000, initialDelay = 5_000)
+    public int terminerRendezVousEchus() {
+        return jdbc.update("""
+                UPDATE rendez_vous SET statut = 'TERMINE'
+                WHERE statut = 'CONFIRME' AND slot_id IN (SELECT id FROM creneau WHERE fin < now())""");
+    }
+
+    /** Le médecin clôt la consultation (avant ou après l'heure de fin). Idempotent ; un rendez-vous annulé ne peut pas l'être. */
+    @Transactional
+    public RendezVous terminer(String id) {
+        RendezVous actuel = obtenir(id);
+        if ("ANNULE".equals(actuel.statut())) {
+            throw ApiException.conflit("RENDEZ_VOUS_NON_MODIFIABLE",
+                    "Le rendez-vous " + id + " est ANNULE et ne peut pas être terminé.");
+        }
+        jdbc.update("UPDATE rendez_vous SET statut = 'TERMINE' WHERE id = ?", id);
+        return obtenir(id);
+    }
+
     public RendezVous obtenir(String id) {
+        terminerRendezVousEchus();
         return jdbc.query(RDV_SQL + " WHERE r.id = ?", rdvMapper, id).stream().findFirst()
                 .orElseThrow(() -> ApiException.introuvable("Aucun rendez-vous avec l'identifiant " + id + "."));
     }
 
     public List<RendezVous> listerParPatient(String patientId) {
         patients.obtenir(patientId);
+        terminerRendezVousEchus();
         return jdbc.query(RDV_SQL + " WHERE r.patient_id = ? ORDER BY c.debut", rdvMapper, patientId);
     }
 
-    /** Agenda d'un médecin : ses consultations confirmées à partir d'aujourd'hui, avec le nom du patient. */
+    /** Agenda d'un médecin : consultations confirmées à venir et terminées depuis moins de 24 h, avec le nom du patient. */
     public List<ConsultationAgenda> agendaMedecin(String doctorId) {
+        terminerRendezVousEchus();
         return jdbc.query("""
                 SELECT r.id, r.patient_id, p.prenom, p.nom, c.doctor_id, c.debut, r.motif, r.statut
                 FROM rendez_vous r JOIN creneau c ON c.id = r.slot_id JOIN patient p ON p.id = r.patient_id
-                WHERE c.doctor_id = ? AND r.statut = 'CONFIRME' AND c.fin >= now()
+                WHERE c.doctor_id = ? AND (r.statut = 'CONFIRME'
+                       OR (r.statut = 'TERMINE' AND c.debut >= now() - interval '1 day'))
                 ORDER BY c.debut""",
                 (rs, i) -> new ConsultationAgenda(rs.getString("id"), rs.getString("patient_id"),
                         rs.getString("prenom") + " " + rs.getString("nom"), rs.getString("doctor_id"),
                         rs.getTimestamp("debut").toInstant(), rs.getString("motif"), rs.getString("statut"),
-                        lienVisio(rs.getString("id"))),
+                        "CONFIRME".equals(rs.getString("statut")) ? lienVisio(rs.getString("id")) : null),
                 doctorId);
     }
 
@@ -145,6 +173,10 @@ public class GestionRendezVous {
         RendezVous actuel = obtenir(id);
         if ("ANNULE".equals(actuel.statut())) {
             return; // idempotent
+        }
+        if ("TERMINE".equals(actuel.statut())) {
+            throw ApiException.conflit("RENDEZ_VOUS_NON_MODIFIABLE",
+                    "Le rendez-vous " + id + " est TERMINE et ne peut plus être annulé.");
         }
         jdbc.update("UPDATE rendez_vous SET statut = 'ANNULE' WHERE id = ?", id);
         libererCreneau(actuel.slotId());

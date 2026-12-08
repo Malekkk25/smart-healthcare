@@ -53,6 +53,7 @@ public class AccessRules {
             rule(Set.of(), "/api/guichet/assures/{id}", TOUS, "id", null),
             rule(Set.of(), "/api/guichet/assures/{id}/**", TOUS, "id", null),
             rule(Set.of(HttpMethod.GET), "/api/guichet/rendezvous", TOUS, null, "patientId"),
+            rule(Set.of(HttpMethod.POST), "/api/guichet/rendezvous/{id}/terminer", STAFF, null, null),
             rule(Set.of(), "/api/guichet/rendezvous/**", TOUS, null, null),
             rule(Set.of(HttpMethod.GET), "/api/guichet/agenda", STAFF, null, null),
             rule(Set.of(), "/api/guichet/disponibilites/**", TOUS, null, null),

@@ -159,9 +159,9 @@ function AccueilMedecin({ session }) {
 
       <section className="card">
         <h2><Icon name="video" size={18} />Téléconsultations à venir</h2>
-        {!data?.agenda || data.agenda.length === 0 ? <Empty icon="calendar" title="Aucune consultation à venir">Les rendez-vous pris par les patients apparaîtront ici, avec leur lien de visio.</Empty> : (
+        {!data?.agenda || data.agenda.filter((c) => c.statut === 'CONFIRME').length === 0 ? <Empty icon="calendar" title="Aucune consultation à venir">Les rendez-vous pris par les patients apparaîtront ici, avec leur lien de visio.</Empty> : (
           <div className="list">
-            {data.agenda.slice(0, 5).map((c) => (
+            {data.agenda.filter((c) => c.statut === 'CONFIRME').slice(0, 5).map((c) => (
               <div className="list-item" key={c.id}>
                 <div className="grow">
                   <Link to={`/assures/${c.patientId}`}><strong>{c.patientNom}</strong></Link>

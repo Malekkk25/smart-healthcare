@@ -111,7 +111,7 @@ export function Empty({ icon = 'activity', title, children }) {
 
 const TONES = {
   DISPONIBLE: 'ok', CONFIRME: 'ok', FAIBLE: 'ok',
-  EN_INTERVENTION: 'warn', MOYEN: 'warn', ANNULE: 'muted',
+  EN_INTERVENTION: 'warn', MOYEN: 'warn', ANNULE: 'muted', TERMINE: 'info',
   HORS_SERVICE: 'bad', ELEVE: 'bad',
   CRITIQUE: 'bad', ELEVEE: 'bad', MOYENNE: 'warn',
   COMPLETED: 'ok', SUCCEEDED: 'ok', DEGRADED: 'warn', RUNNING: 'info', FAILED: 'bad', PENDING: 'muted',
@@ -120,7 +120,7 @@ const TONES = {
 const LIBELLES = {
   COMPLETED: 'terminée', SUCCEEDED: 'réussie', DEGRADED: 'mode dégradé', FAILED: 'échec', RUNNING: 'en cours',
   PENDING: 'en attente', OPEN: 'ouverte', ACKNOWLEDGED: 'prise en compte', CLOSED: 'fermée',
-  CONFIRME: 'confirmé', ANNULE: 'annulé', ELEVEE: 'élevée', ELEVE: 'élevé',
+  CONFIRME: 'confirmé', ANNULE: 'annulé', TERMINE: 'terminé', ELEVEE: 'élevée', ELEVE: 'élevé',
 };
 
 export function Badge({ value }) {

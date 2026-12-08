@@ -85,6 +85,15 @@ public class RendezVousController {
         return service.modifier(id, body);
     }
 
+    @PostMapping("/rendezvous/{id}/terminer")
+    public RendezVous terminer(@PathVariable String id,
+                               @RequestHeader(value = ROLE, required = false) String role) {
+        if ("PATIENT".equals(role)) {
+            throw tn.nabd.guichet.web.ApiException.interdit("Seul le personnel soignant peut terminer une consultation.");
+        }
+        return service.terminer(id);
+    }
+
     @DeleteMapping("/rendezvous/{id}")
     public ResponseEntity<Void> annuler(@PathVariable String id,
                                         @RequestHeader(value = ROLE, required = false) String role,

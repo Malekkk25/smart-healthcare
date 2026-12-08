@@ -31,6 +31,38 @@ tags:
 security:
   - bearerAuth: []
 paths:
+  /rendezvous/{id}/terminer:
+    post:
+      tags: [Rendez-vous]
+      operationId: terminerRendezVous
+      summary: Terminer une consultation
+      description: Passe le rendez-vous à TERMINE (idempotent). Réservé au personnel soignant. Un rendez-vous confirmé dont le créneau est passé passe aussi à TERMINE automatiquement, en moins d'une minute. Un rendez-vous annulé ne peut pas être terminé.
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: APT-2026-000451
+      responses:
+        '200':
+          description: Rendez-vous mis à jour.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RendezVous'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/Interdit'
+        '404':
+          $ref: '#/components/responses/NonTrouve'
+        '409':
+          $ref: '#/components/responses/Conflit'
   /agenda:
     get:
       tags: [Rendez-vous]
