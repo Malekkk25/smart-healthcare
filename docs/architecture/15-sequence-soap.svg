@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 991" width="980" height="991" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a6275"/></marker></defs>
+<rect width="980" height="991" fill="#ffffff"/>
+<text x="490" y="30" text-anchor="middle" font-size="19" font-weight="700" fill="#0c2233">Diagramme de séquence : appel SOAP checkCoverage</text>
+<line x1="110" y1="86" x2="110" y2="977" stroke="#b8c4cc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="32" y="46" width="156" height="40" rx="7" fill="#e8f1f8" stroke="#7a8c99"/>
+<text x="110" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="#0c2233">Client</text>
+<text x="110" y="79" text-anchor="middle" font-size="11" fill="#33495a">SoapUI / orchestrator</text>
+<line x1="360" y1="86" x2="360" y2="977" stroke="#b8c4cc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="282" y="46" width="156" height="40" rx="7" fill="#e6f4ea" stroke="#7a8c99"/>
+<text x="360" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="#0c2233">gateway</text>
+<text x="360" y="79" text-anchor="middle" font-size="11" fill="#33495a">port 8080</text>
+<line x1="640" y1="86" x2="640" y2="977" stroke="#b8c4cc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="562" y="46" width="156" height="40" rx="7" fill="#fdf1e0" stroke="#7a8c99"/>
+<text x="640" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="#0c2233">soap-ehr</text>
+<text x="640" y="79" text-anchor="middle" font-size="11" fill="#33495a">CXF, port 8081</text>
+<line x1="880" y1="86" x2="880" y2="977" stroke="#b8c4cc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="802" y="46" width="156" height="40" rx="7" fill="#ede7f6" stroke="#7a8c99"/>
+<text x="880" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="#0c2233">PostgreSQL</text>
+<text x="880" y="79" text-anchor="middle" font-size="11" fill="#33495a">ehr_db</text>
+<text x="30" y="132" font-size="12.5" font-weight="700" fill="#1f5f8b">1. Le client envoie la requête (JWT du compte patient1, medecin ou admin)</text>
+<text x="235.0" y="158" text-anchor="middle" font-size="13" font-weight="600" fill="#0c2233">POST /api/ehr  +  Authorization: Bearer &lt;JWT&gt;</text>
+<text x="235.0" y="172" text-anchor="middle" font-size="11" fill="#33495a">corps : &lt;checkCoverageRequest&gt; patientId = PAT-000002, codeActe = CS</text>
+<path d="M110 190 L352 190" stroke="#4a6275" stroke-width="1.8" fill="none"/>
+<polygon points="360,190 349,185 349,195" fill="#4a6275"/>
+<rect x="348" y="212" width="250" height="87" rx="5" fill="#fffbe6" stroke="#d9c36a"/>
+<text x="356" y="229" font-size="11.5" fill="#0c2233" font-weight="700">La gateway contrôle</text>
+<text x="356" y="244" font-size="11.5" fill="#0c2233">JWT valide et non expiré ?</text>
+<text x="356" y="259" font-size="11.5" fill="#0c2233">rôle autorisé (tous les rôles) ?</text>
+<text x="356" y="274" font-size="11.5" fill="#0c2233">PATIENT : patientId du message = celui du jeton ?</text>
+<text x="356" y="289" font-size="11.5" fill="#0c2233">sinon  -&gt;  403 ACCES_REFUSE</text>
+<text x="30" y="327" font-size="12.5" font-weight="700" fill="#2e7d32">2. La gateway ajoute la sécurité SOAP et relaie</text>
+<text x="500.0" y="353" text-anchor="middle" font-size="13" font-weight="600" fill="#0c2233">POST /ws/ehr  +  en-tête WS-Security</text>
+<text x="500.0" y="367" text-anchor="middle" font-size="11" fill="#33495a">UsernameToken : mot de passe haché (digest) + nonce + date</text>
+<path d="M360 385 L632 385" stroke="#4a6275" stroke-width="1.8" fill="none"/>
+<polygon points="640,385 629,380 629,390" fill="#4a6275"/>
+<rect x="628" y="407" width="250" height="57" rx="5" fill="#fffbe6" stroke="#d9c36a"/>
+<text x="636" y="424" font-size="11.5" fill="#0c2233" font-weight="700">CXF + WSS4J vérifient l'en-tête</text>
+<text x="636" y="439" font-size="11.5" fill="#0c2233">digest correct ? nonce déjà vu (rejeu) ?</text>
+<text x="636" y="454" font-size="11.5" fill="#0c2233">sinon  -&gt;  SOAP Fault de sécurité</text>
+<rect x="628" y="480" width="250" height="57" rx="5" fill="#fffbe6" stroke="#d9c36a"/>
+<text x="636" y="497" font-size="11.5" fill="#0c2233" font-weight="700">JAXB lit le XML  -&gt;  CheckCoverageRequest</text>
+<text x="636" y="512" font-size="11.5" fill="#0c2233">CXF appelle EhrServiceImpl.checkCoverage(...)</text>
+<text x="636" y="527" font-size="11.5" fill="#0c2233">(classe qui implémente EhrPortType)</text>
+<text x="30" y="565" font-size="12.5" font-weight="700" fill="#b26a00">3. Le service applique la logique métier</text>
+<text x="760.0" y="591" text-anchor="middle" font-size="13" font-weight="600" fill="#0c2233">SELECT patient, droits, acte_nomenclature</text>
+<text x="760.0" y="605" text-anchor="middle" font-size="11" fill="#33495a">PAT-000002 existe ? droits valides ? taux de l'acte CS</text>
+<path d="M640 623 L872 623" stroke="#4a6275" stroke-width="1.8" fill="none"/>
+<polygon points="880,623 869,618 869,628" fill="#4a6275"/>
+<text x="760.0" y="649" text-anchor="middle" font-size="13" font-weight="600" fill="#0c2233">lignes trouvées</text>
+<path d="M880 667 L648 667" stroke="#4a6275" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+<polygon points="640,667 651,662 651,672" fill="#4a6275"/>
+<text x="30" y="701" font-size="12.5" font-weight="700" fill="#2e7d32">4a. Cas normal : réponse SOAP  (HTTP 200)</text>
+<text x="500.0" y="727" text-anchor="middle" font-size="13" font-weight="600" fill="#0c2233">&lt;checkCoverageResponse&gt;</text>
+<text x="500.0" y="741" text-anchor="middle" font-size="11" fill="#33495a">droitsOuverts = true, tauxRemboursement = 80, motif</text>
+<path d="M640 759 L368 759" stroke="#4a6275" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+<polygon points="360,759 371,754 371,764" fill="#4a6275"/>
+<text x="235.0" y="785" text-anchor="middle" font-size="13" font-weight="600" fill="#0c2233">200 OK + enveloppe SOAP de réponse</text>
+<path d="M360 803 L118 803" stroke="#4a6275" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+<polygon points="110,803 121,798 121,808" fill="#4a6275"/>
+<text x="30" y="837" font-size="12.5" font-weight="700" fill="#b3261e">4b. Cas d'erreur : SOAP Fault  (HTTP 500, norme SOAP 1.1)</text>
+<text x="500.0" y="863" text-anchor="middle" font-size="13" font-weight="600" fill="#0c2233">&lt;soap:Fault&gt;  UnknownPatientFault  ou  CoverageExpiredFault</text>
+<text x="500.0" y="877" text-anchor="middle" font-size="11" fill="#33495a">PAT-000099 inconnu  /  PAT-000010 couverture expirée</text>
+<path d="M640 895 L368 895" stroke="#b3261e" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+<polygon points="360,895 371,890 371,900" fill="#b3261e"/>
+<text x="235.0" y="921" text-anchor="middle" font-size="13" font-weight="600" fill="#0c2233">500 + SOAP Fault (relayé tel quel)</text>
+<path d="M360 939 L118 939" stroke="#b3261e" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+<polygon points="110,939 121,934 121,944" fill="#b3261e"/>
+</svg>
