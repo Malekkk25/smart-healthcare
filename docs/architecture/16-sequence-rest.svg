@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 1033" width="1010" height="1033" font-family="Helvetica, Arial, sans-serif">
+<rect width="1010" height="1033" fill="#ffffff"/>
+<text x="505" y="30" text-anchor="middle" font-size="19" font-weight="700" fill="#0c2233">Diagramme de séquence : service REST rest-portal, création d'un rendez-vous</text>
+<line x1="110" y1="86" x2="110" y2="1019" stroke="#b8c4cc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="28" y="46" width="164" height="40" rx="7" fill="#e8f1f8" stroke="#7a8c99"/>
+<text x="110" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="#0c2233">Client web</text>
+<text x="110" y="79" text-anchor="middle" font-size="11" fill="#33495a">React, navigateur</text>
+<line x1="370" y1="86" x2="370" y2="1019" stroke="#b8c4cc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="288" y="46" width="164" height="40" rx="7" fill="#e6f4ea" stroke="#7a8c99"/>
+<text x="370" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="#0c2233">gateway</text>
+<text x="370" y="79" text-anchor="middle" font-size="11" fill="#33495a">port 8080</text>
+<line x1="650" y1="86" x2="650" y2="1019" stroke="#b8c4cc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="568" y="46" width="164" height="40" rx="7" fill="#fdf1e0" stroke="#7a8c99"/>
+<text x="650" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="#0c2233">rest-portal</text>
+<text x="650" y="79" text-anchor="middle" font-size="11" fill="#33495a">Spring MVC, port 8082</text>
+<line x1="900" y1="86" x2="900" y2="1019" stroke="#b8c4cc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="818" y="46" width="164" height="40" rx="7" fill="#ede7f6" stroke="#7a8c99"/>
+<text x="900" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="#0c2233">PostgreSQL</text>
+<text x="900" y="79" text-anchor="middle" font-size="11" fill="#33495a">portal_db</text>
+<text x="30" y="130" font-size="12.5" font-weight="700" fill="#1f5f8b">1. Le client envoie la requête REST avec son jeton JWT</text>
+<text x="240.0" y="156" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">POST /api/portal/appointments</text>
+<text x="240.0" y="170" text-anchor="middle" font-size="11" fill="#33495a">Authorization: Bearer &lt;JWT&gt;  +  corps JSON : patientId, slotId, motif</text>
+<path d="M110 188 L362 188" stroke="#4a6275" stroke-width="1.8" fill="none"/>
+<polygon points="370,188 359,183 359,193" fill="#4a6275"/>
+<rect x="358" y="210" width="290" height="87" rx="5" fill="#fffbe6" stroke="#d9c36a"/>
+<text x="366" y="227" font-size="11.5" fill="#0c2233" font-weight="700">La gateway contrôle</text>
+<text x="366" y="242" font-size="11.5" fill="#0c2233">JWT valide et non expiré ?</text>
+<text x="366" y="257" font-size="11.5" fill="#0c2233">rôle autorisé pour cette route ?</text>
+<text x="366" y="272" font-size="11.5" fill="#0c2233">sinon  -&gt;  401 ou 403</text>
+<text x="366" y="287" font-size="11.5" fill="#0c2233">ajoute X-User-Role, X-Patient-Id</text>
+<text x="30" y="325" font-size="12.5" font-weight="700" fill="#2e7d32">2. La gateway relaie vers le service REST</text>
+<text x="510.0" y="351" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">POST /appointments</text>
+<text x="510.0" y="365" text-anchor="middle" font-size="11" fill="#33495a">X-User-Id, X-User-Role, X-Patient-Id, X-Correlation-Id</text>
+<path d="M370 383 L642 383" stroke="#4a6275" stroke-width="1.8" fill="none"/>
+<polygon points="650,383 639,378 639,388" fill="#4a6275"/>
+<rect x="638" y="405" width="290" height="87" rx="5" fill="#fffbe6" stroke="#d9c36a"/>
+<text x="646" y="422" font-size="11.5" fill="#0c2233" font-weight="700">AppointmentController (@PostMapping)</text>
+<text x="646" y="437" font-size="11.5" fill="#0c2233">@Valid : format PAT-000123, slotId présent</text>
+<text x="646" y="452" font-size="11.5" fill="#0c2233">sinon  -&gt;  400 REQUETE_INVALIDE</text>
+<text x="646" y="467" font-size="11.5" fill="#0c2233">AccessControl : un patient = son propre dossier</text>
+<text x="646" y="482" font-size="11.5" fill="#0c2233">sinon  -&gt;  403 ACCES_REFUSE</text>
+<text x="30" y="520" font-size="12.5" font-weight="700" fill="#b26a00">3. Le service applique la logique métier (AppointmentService)</text>
+<text x="775.0" y="546" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">SELECT créneau  /  INSERT rendez-vous</text>
+<text x="775.0" y="560" text-anchor="middle" font-size="11" fill="#33495a">le créneau est-il libre ? réservation atomique</text>
+<path d="M650 578 L892 578" stroke="#4a6275" stroke-width="1.8" fill="none"/>
+<polygon points="900,578 889,573 889,583" fill="#4a6275"/>
+<text x="775.0" y="604" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">créneau réservé</text>
+<path d="M900 622 L658 622" stroke="#4a6275" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+<polygon points="650,622 661,617 661,627" fill="#4a6275"/>
+<rect x="638" y="644" width="290" height="57" rx="5" fill="#fffbe6" stroke="#d9c36a"/>
+<text x="646" y="661" font-size="11.5" fill="#0c2233" font-weight="700">Lien de visioconsultation Jitsi</text>
+<text x="646" y="676" font-size="11.5" fill="#0c2233">salle = SHA-256(sel + id du rendez-vous)</text>
+<text x="646" y="691" font-size="11.5" fill="#0c2233">visioUrl = https://meet.jit.si/Nabd-&lt;hash&gt;</text>
+<text x="30" y="729" font-size="12.5" font-weight="700" fill="#2e7d32">4a. Cas normal : 201 Created</text>
+<text x="510.0" y="755" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">201 Created + JSON RendezVous</text>
+<text x="510.0" y="769" text-anchor="middle" font-size="11" fill="#33495a">id, statut = CONFIRME, doctorId, debut, visioUrl</text>
+<path d="M650 787 L378 787" stroke="#4a6275" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+<polygon points="370,787 381,782 381,792" fill="#4a6275"/>
+<text x="240.0" y="813" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">201 + X-Correlation-Id</text>
+<text x="240.0" y="827" text-anchor="middle" font-size="11" fill="#33495a">le front affiche le rendez-vous et le bouton Visio</text>
+<path d="M370 845 L118 845" stroke="#4a6275" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+<polygon points="110,845 121,840 121,850" fill="#4a6275"/>
+<text x="30" y="879" font-size="12.5" font-weight="700" fill="#b3261e">4b. Cas d'erreur : le créneau est déjà pris</text>
+<text x="510.0" y="905" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">409 Conflict  CRENEAU_INDISPONIBLE</text>
+<text x="510.0" y="919" text-anchor="middle" font-size="11" fill="#33495a">format commun d'erreur : {code, message, correlationId}</text>
+<path d="M650 937 L378 937" stroke="#b3261e" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+<polygon points="370,937 381,932 381,942" fill="#b3261e"/>
+<text x="240.0" y="963" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2233">409 relayé tel quel</text>
+<path d="M370 981 L118 981" stroke="#b3261e" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+<polygon points="110,981 121,976 121,986" fill="#b3261e"/>
+</svg>
