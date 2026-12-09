@@ -9,7 +9,8 @@ spring:
       locations: classpath:graphql/
       file-extensions: .graphql
     graphiql:
-      enabled: true
+      # désactivé : la page intégrée reste bloquée sur « Loading... » (GraphiQL récent) ; voir static/graphiql.html
+      enabled: false
       path: /graphiql
     websocket:
       path: /graphql

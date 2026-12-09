@@ -1,0 +1,33 @@
+<!doctype html>
+<!--
+  Page GraphiQL de test : http://localhost:8083/graphiql.html
+  La page intégrée à Spring Boot charge GraphiQL sans fixer de version : depuis la version 5 de GraphiQL
+  le fichier graphiql.min.js n'existe plus, et la page reste bloquée sur « Loading... ».
+  Ici la version 3 est fixée. Les scripts viennent de unpkg.com (connexion Internet nécessaire).
+-->
+<html lang="fr">
+<head>
+  <meta charset="utf-8"/>
+  <title>GraphiQL - Nabd</title>
+  <style>
+    body { height: 100vh; margin: 0; overflow: hidden; }
+    #graphiql { height: 100vh; }
+  </style>
+  <link rel="stylesheet" href="https://unpkg.com/graphiql@3.8.3/graphiql.min.css"/>
+</head>
+<body>
+<div id="graphiql">Chargement de GraphiQL...</div>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/graphiql@3.8.3/graphiql.min.js"></script>
+<script>
+  const url = window.location.origin + '/graphql';
+  const subscriptionUrl = url.replace(/^http/, 'ws');
+  const fetcher = GraphiQL.createFetcher({ url: url, subscriptionUrl: subscriptionUrl });
+  const defaultQuery = '{\n  patients {\n    id\n    nom\n    prenom\n  }\n}\n';
+  ReactDOM.createRoot(document.getElementById('graphiql')).render(
+    React.createElement(GraphiQL, { fetcher: fetcher, defaultQuery: defaultQuery })
+  );
+</script>
+</body>
+</html>
