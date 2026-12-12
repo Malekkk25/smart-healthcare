@@ -1,101 +1,101 @@
 # Nabd
 
-Projet SOC (Service Oriented Computing) réalisé en binôme : une plateforme de santé connectée reposant sur une architecture orientée services (SOAP, REST, GraphQL, gRPC, orchestration d'un workflow d'urgence et triage par IA).
+SOC (Service Oriented Computing) course project, built by a team of two: a connected-health platform based on a service-oriented architecture (SOAP, REST, GraphQL, gRPC, emergency workflow orchestration and AI triage).
 
 ## Services
 
-| Service | Rôle | Port | Partie | État |
+| Service | Role | Port | Part | Status |
 |---|---|---|---|---|
-| `gateway` | Gateway d'entrée : JWT, rôles, correlation-id, CORS, limitation de débit | 8080 | A | livré |
-| `soap-ehr` | Dossier médical électronique et facturation CNAM (SOAP) | 8081 | A | livré |
-| `rest-portal` | Portail patient : rendez-vous, ordonnances, ambulances, urgences (REST) | 8082 | A | livré |
-| `graphql-dashboard` | Tableau de bord médecin (GraphQL, subscription) | 8083 | B | livré |
-| `grpc-telemetry` | Télémétrie, score NEWS2 et alertes (gRPC) | 9090 | B | livré |
-| `orchestrator` | Workflow d'urgence : saga, reprises, mode dégradé, SSE | 8085 | B | livré |
-| `ai-triage` | Score de risque et résumé de la fiche (IA avec repli) | 8086 | B | livré |
-| `web-client` | Interface web (React) | 3000 | A | livré |
+| `gateway` | Entry gateway: JWT, roles, correlation-id, CORS, rate limiting | 8080 | A | delivered |
+| `soap-ehr` | Electronic health record and CNAM billing (SOAP) | 8081 | A | delivered |
+| `rest-portal` | Patient portal: appointments, prescriptions, ambulances, emergencies (REST) | 8082 | A | delivered |
+| `graphql-dashboard` | Doctor dashboard (GraphQL, subscription) | 8083 | B | delivered |
+| `grpc-telemetry` | Telemetry, NEWS2 score and alerts (gRPC) | 9090 | B | delivered |
+| `orchestrator` | Emergency workflow: saga, retries, degraded mode, SSE | 8085 | B | delivered |
+| `ai-triage` | Risk score and record summary (AI with fallback) | 8086 | B | delivered |
+| `web-client` | Web interface (React) | 3000 | A | delivered |
 
-Documents :
+Documents (written in French):
 
-- [`docs/RAPPORT_FINAL.md`](docs/RAPPORT_FINAL.md) : bilan du projet (choix, innovations, tests, limites).
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) : architecture, workflow d'urgence et comportement en cas de panne (schémas).
-- [`docs/DEMO.md`](docs/DEMO.md) : scénario de démonstration de 5 minutes.
-- [`docs/RAPPORT_PERSONNE_B.md`](docs/RAPPORT_PERSONNE_B.md) : rapport de passation à la personne B (état avant l'implémentation de la partie 2).
-- [`contracts/conventions.md`](contracts/conventions.md) : identifiants, JWT, erreurs, jeu de données, ports.
-- [`contracts/`](contracts/) : `ehr.wsdl`, `portal.openapi.yaml` (A), `dashboard.graphql`, `workflow-api.md`, `telemetry.proto` (B).
-- [`tools/sensor-simulator/`](tools/sensor-simulator/README.md) : simulateur de capteurs (4 scénarios reproductibles).
+- [`docs/RAPPORT_FINAL.md`](docs/RAPPORT_FINAL.md): project review (choices, innovations, tests, limits).
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): architecture, emergency workflow and behavior during failures (diagrams).
+- [`docs/DEMO.md`](docs/DEMO.md): 5-minute demonstration scenario.
+- [`docs/RAPPORT_PERSONNE_B.md`](docs/RAPPORT_PERSONNE_B.md): handover report to person B (state before part 2 was implemented).
+- [`contracts/conventions.md`](contracts/conventions.md): identifiers, JWT, errors, dataset, ports.
+- [`contracts/`](contracts/): `ehr.wsdl`, `portal.openapi.yaml` (A), `dashboard.graphql`, `workflow-api.md`, `telemetry.proto` (B).
+- [`tools/sensor-simulator/`](tools/sensor-simulator/README.md): sensor simulator (4 reproducible scenarios).
 
 ## Structure
 
 ```
-contracts/                    Contrats d'interface (WSDL, OpenAPI, conventions, jeu de données)
-docs/                         Rapports et documentation
-infra/postgres/               Initialisation PostgreSQL (une base par service)
-services/                     Un dossier par service
-tools/                        Simulateur de capteurs, stubs, tests de bout en bout et de panne
-web-client/                    Client web React
+contracts/                    Interface contracts (WSDL, OpenAPI, conventions, dataset)
+docs/                         Reports and documentation
+infra/postgres/               PostgreSQL initialization (one database per service)
+services/                     One folder per service
+tools/                        Sensor simulator, stubs, end-to-end and failure tests
+web-client/                   React web client
 ```
 
-## Démarrage
+## Getting started
 
 ```bash
-cp .env.example .env     # puis renseigner POSTGRES_PASSWORD, JWT_SECRET, DEMO_PASSWORD et EHR_SERVICE_PASSWORD
+cp .env.example .env     # then fill in POSTGRES_PASSWORD, JWT_SECRET, DEMO_PASSWORD and EHR_SERVICE_PASSWORD
 docker compose up -d --build
 ```
 
-Le premier démarrage compile les services Java dans Docker (plusieurs minutes). Ensuite :
+The first start compiles the Java services inside Docker (several minutes). Then:
 
-- Client web : <http://localhost:3000>
-- Gateway : <http://localhost:8080>
-- Swagger UI du portail REST : <http://localhost:8082/swagger-ui.html>
-- WSDL du service SOAP : <http://localhost:8081/ws/ehr?wsdl> (les appels SOAP exigent un en-tête WS-Security : passer par la Gateway, qui l'ajoute)
+- Web client: <http://localhost:3000>
+- Gateway: <http://localhost:8080>
+- REST portal Swagger UI: <http://localhost:8082/swagger-ui.html>
+- SOAP service WSDL: <http://localhost:8081/ws/ehr?wsdl> (SOAP calls require a WS-Security header: go through the Gateway, which adds it)
 
-Comptes de démonstration (mot de passe : `DEMO_PASSWORD` du fichier `.env`) : `patient1` (PAT-000002), `patient2` (PAT-000004), `medecin`, `admin`.
+Demo accounts (password: `DEMO_PASSWORD` from the `.env` file): `patient1` (PAT-000002), `patient2` (PAT-000004), `medecin`, `admin`.
 
-## Observabilité (profil `observability`)
-
-```bash
-docker compose --profile observability up -d     # Prometheus : http://localhost:9091 · Grafana : http://localhost:3001
-```
-
-Grafana (compte `admin`, mot de passe `GRAFANA_PASSWORD` du `.env`) charge automatiquement le tableau « Nabd - services » : disponibilité, requêtes par seconde, erreurs 5xx, latence p95, refus 4xx, mémoire JVM. Le `correlation-id` est dans les logs de chaque service.
-
-## Tester
+## Observability (`observability` profile)
 
 ```bash
-bash tools/smoke-test-a.sh     # sécurité, REST, FHIR, SOAP, urgences, à travers la Gateway
-bash tools/smoke-test-b.sh     # chaîne d'urgence : capteurs -> alerte -> 4 étapes -> fiche chez le médecin
-bash tools/chaos-demo.sh       # coupe le SOAP, le GraphQL, l'IA puis le REST pendant une intervention
+docker compose --profile observability up -d     # Prometheus: http://localhost:9091 · Grafana: http://localhost:3001
 ```
 
-Démonstration : `bash tools/reset-demo.sh` puis voir [`docs/DEMO.md`](docs/DEMO.md).
+Grafana (account `admin`, password `GRAFANA_PASSWORD` from `.env`) automatically loads the "Nabd - services" dashboard: availability, requests per second, 5xx errors, p95 latency, 4xx rejections, JVM memory. The `correlation-id` appears in each service's logs.
 
-Intégration continue : `.github/workflows/ci.yml` (tests de tous les services, build du client, contrats, docker-compose).
+## Testing
 
-Tests unitaires (JUnit, dans Docker, sans installer Maven) :
+```bash
+bash tools/smoke-test-a.sh     # security, REST, FHIR, SOAP, emergencies, through the Gateway
+bash tools/smoke-test-b.sh     # emergency chain: sensors -> alert -> 4 steps -> record sent to the doctor
+bash tools/chaos-demo.sh       # stops SOAP, GraphQL, AI and then REST during an intervention
+```
+
+Demo: `bash tools/reset-demo.sh`, then see [`docs/DEMO.md`](docs/DEMO.md).
+
+Continuous integration: `.github/workflows/ci.yml` (tests for all services, client build, contracts, docker-compose).
+
+Unit tests (JUnit, in Docker, no Maven install needed):
 
 ```bash
 docker run --rm -v "$PWD:/repo" -v sh-m2cache:/root/.m2 -w /repo/services/rest-portal maven:3.9-eclipse-temurin-17 mvn -B test
 ```
 
-(remplacer `rest-portal` par `gateway` ou `soap-ehr`).
+(replace `rest-portal` with `gateway` or `soap-ehr`).
 
-## Glossaire des noms
+## Name glossary
 
-Le projet s'appelle **Nabd** (« pouls » en arabe). Les composants, classes et opérations portent des noms anglais qui disent leur rôle.
+The project is called **Nabd** ("pulse" in Arabic). Components, classes and operations use English names that describe their role.
 
-| Composant | Rôle | Technologie |
+| Component | Role | Technology |
 |---|---|---|
-| `gateway` | porte d'entrée : JWT, rôles, limitation de débit | Spring Cloud Gateway |
-| `soap-ehr` | dossier médical électronique et droits CNAM | SOAP |
-| `rest-portal` | portail du patient : rendez-vous, ordonnances, urgences, agenda du médecin | REST |
-| `graphql-dashboard` | tableau de bord du médecin | GraphQL |
-| `grpc-telemetry` | constantes vitales, score NEWS2, alertes | gRPC |
-| `orchestrator` | workflow d'urgence (comme un centre 15) | orchestrateur |
-| `ai-triage` | score de risque et résumé de la fiche | service IA |
-| `sensor-simulator` | capteurs virtuels | simulateur |
-| `web-client` | interface web | React |
+| `gateway` | entry point: JWT, roles, rate limiting | Spring Cloud Gateway |
+| `soap-ehr` | electronic health record and CNAM entitlements | SOAP |
+| `rest-portal` | patient portal: appointments, prescriptions, emergencies, doctor's agenda | REST |
+| `graphql-dashboard` | doctor dashboard | GraphQL |
+| `grpc-telemetry` | vital signs, NEWS2 score, alerts | gRPC |
+| `orchestrator` | emergency workflow (like an emergency call center) | orchestrator |
+| `ai-triage` | risk score and record summary | AI service |
+| `sensor-simulator` | virtual sensors | simulator |
+| `web-client` | web interface | React |
 
-Opérations principales : `checkCoverage`, `submitClaim`, `getCareHistory`, `compareBenefits` (SOAP) ;
-`patients`, `patient`, `alertCreated` (GraphQL) ; `StreamVitals`, `SubscribeAlerts` (gRPC) ;
+Main operations: `checkCoverage`, `submitClaim`, `getCareHistory`, `compareBenefits` (SOAP);
+`patients`, `patient`, `alertCreated` (GraphQL); `StreamVitals`, `SubscribeAlerts` (gRPC);
 `/agenda`, `/slots`, `/emergency/dispatch` (REST).
